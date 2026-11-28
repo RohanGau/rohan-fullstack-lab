@@ -30,7 +30,7 @@ export function BlogErrorMessage({
 
   return (
     <div className={clsx('text-center py-20 space-y-6', className)}>
-      <p className="text-red-500">{message}</p>
+      <p className="text-red-700 dark:text-red-400">{message}</p>
 
       <div className="flex items-center justify-center gap-3">
         {onRetry && (
