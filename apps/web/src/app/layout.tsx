@@ -3,7 +3,7 @@ import Script from 'next/script';
 import { Header } from '@/components/layout/header';
 import { Footer } from '@/components/layout/footer';
 import { cn } from '@/lib/utils';
-import { Inter, JetBrains_Mono } from 'next/font/google';
+import localFont from 'next/font/local';
 import { AUTHOR_PROFILE } from '@fullstack-lab/constants';
 import { logoUrl, siteUrl } from '@/lib/constant';
 import { ThemeProvider } from '@/components/theme/theme-provider';
@@ -12,16 +12,36 @@ import { WebVitalsReporter } from '@/components/monitoring/WebVitalsReporter';
 import { GoogleAnalytics } from '@/components/monitoring/GoogleAnalytics';
 import './globals.css';
 
-const inter = Inter({
-  subsets: ['latin'],
-  weight: ['400', '600', '800'],
+const inter = localFont({
+  src: [
+    {
+      path: './fonts/inter-latin-wght-normal.woff2',
+      weight: '100 900',
+      style: 'normal',
+    },
+    {
+      path: './fonts/inter-latin-wght-italic.woff2',
+      weight: '100 900',
+      style: 'italic',
+    },
+  ],
   variable: '--font-sans',
   display: 'swap',
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500', '700'],
+const jetbrainsMono = localFont({
+  src: [
+    {
+      path: './fonts/jetbrains-mono-latin-wght-normal.woff2',
+      weight: '100 800',
+      style: 'normal',
+    },
+    {
+      path: './fonts/jetbrains-mono-latin-wght-italic.woff2',
+      weight: '100 800',
+      style: 'italic',
+    },
+  ],
   variable: '--font-mono',
   display: 'swap',
 });
