@@ -11,7 +11,8 @@ node_modules
 dist
 dist-ssr
 *.local
-
+# Local routing mirror of production (docs/adr/0002); no secrets.
+!Caddyfile.local
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

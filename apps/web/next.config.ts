@@ -10,6 +10,8 @@ const disableImageOptimization = process.env.NEXT_DISABLE_IMAGE_OPTIMIZATION ===
 const isDev = process.env.NODE_ENV !== 'production';
 
 const nextConfig: NextConfig = {
+  // `pnpm local:proxy` serves the dev server at https://local.rohangautam.dev
+  allowedDevOrigins: ['local.rohangautam.dev'],
   images: {
     unoptimized: disableImageOptimization,
     remotePatterns: [
