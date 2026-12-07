@@ -13,6 +13,7 @@ const MUTATION_METHOD_SET = new Set<string>(MUTATION_HTTP_METHODS);
 const EXCLUDED_PATHS = new Set<string>([
   '/health',
   '/api-docs',
+  '/api-docs.json',
   `${API_VERSIONS.CURRENT_PREFIX}/auth/token`,
   `${API_VERSIONS.CURRENT_PREFIX}/auth/login`,
   `${API_VERSIONS.CURRENT_PREFIX}/auth/refresh`,

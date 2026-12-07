@@ -3,7 +3,7 @@
 A living portfolio and engineering lab by **Rohan Kumar**: a `pnpm` monorepo that runs a real product end to end — public website, admin panel, REST API, async email worker, edge router and an MCP server — and documents the architecture decisions behind it.
 
 - **Live site:** <https://rohangautam.dev> (stage: <https://stage.rohangautam.dev>)
-- **API:** <https://api.rohangautam.dev> (Swagger UI at `/api-docs`)
+- **API:** <https://api.rohangautam.dev> (Swagger UI at `/api-docs`, OpenAPI JSON at `/api-docs.json`)
 
 ---
 
@@ -152,8 +152,9 @@ Start only what you need, each in its own terminal from the repo root:
 Quick checks once the API is up:
 
 ```bash
-curl http://localhost:5050/health        # health summary (also /health/live, /health/ready)
-open http://localhost:5050/api-docs      # Swagger UI
+curl http://localhost:5050/health         # health summary (also /health/live, /health/ready)
+open http://localhost:5050/api-docs       # Swagger UI
+curl http://localhost:5050/api-docs.json  # OpenAPI 3.0 JSON spec
 ```
 
 Minimal full-stack loop: `pnpm api:dev` + `pnpm web:dev` (public site) and `pnpm admin-panel:dev` (operator UI).

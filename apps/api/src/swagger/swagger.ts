@@ -3,11 +3,12 @@ import path from 'path';
 import glob from 'glob';
 import swaggerJSDoc from 'swagger-jsdoc';
 
-const isDev = (process.env.NODE_ENV ?? 'development') === 'development';
+const nodeEnv = process.env.NODE_ENV ?? 'development';
+const useSourceFiles = nodeEnv === 'development' || nodeEnv === 'test';
 
 const fromRoot = (...p: string[]) => path.resolve(process.cwd(), ...p);
 
-const apiGlobs = isDev
+const apiGlobs = useSourceFiles
   ? [fromRoot('src/routes/**/*.ts'), fromRoot('src/controllers/**/*.ts')]
   : [fromRoot('dist/routes/**/*.js'), fromRoot('dist/controllers/**/*.js')];
 

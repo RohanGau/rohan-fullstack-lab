@@ -140,9 +140,14 @@ function registerRoutes(app: express.Express, config: ApiRuntimeConfig): void {
       status: 'ok',
       message: 'Server is running',
       docs: '/api-docs',
+      docsJson: '/api-docs.json',
       health: '/health',
       apiVersion: API_VERSIONS.CURRENT_PREFIX,
     });
+  });
+
+  app.get('/api-docs.json', (_req, res) => {
+    res.json(swaggerSpec);
   });
 
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, { explorer: true }));
