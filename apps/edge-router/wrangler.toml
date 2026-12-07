@@ -1,0 +1,12 @@
+# Path-based composition for rohangautam.dev (docs/adr/0002).
+# Route patterns must stay in sync with ROUTES in src/routes.ts, and stay narrow:
+# paths not matched here go straight to the web Pages project without a Worker hop.
+name = "edge-router"
+main = "src/index.ts"
+compatibility_date = "2026-02-07"
+workers_dev = false
+routes = [{ pattern = "rohangautam.dev/admin*", zone_name = "rohangautam.dev" }]
+
+[env.stage]
+workers_dev = false
+routes = [{ pattern = "stage.rohangautam.dev/admin*", zone_name = "rohangautam.dev" }]

@@ -1,0 +1,25 @@
+# Local mirror of the production address table (docs/adr/0002).
+# Run with `pnpm local:proxy`; start whichever apps you need:
+#   apps/api          → localhost:5050  (pnpm api:dev)
+#   apps/admin-panel  → localhost:5174  (pnpm admin-panel:dev)
+#   apps/web          → localhost:3000  (pnpm web:dev)
+https://local.rohangautam.dev {
+	tls internal
+
+	handle /api/* {
+		reverse_proxy localhost:5050
+	}
+
+	handle /health* {
+		reverse_proxy localhost:5050
+	}
+
+	@admin path /admin /admin/*
+	handle @admin {
+		reverse_proxy localhost:5174
+	}
+
+	handle {
+		reverse_proxy localhost:3000
+	}
+}
