@@ -139,6 +139,30 @@ pnpm web:analyze                  # web bundle analyzer
 
 A Husky pre-commit hook runs Prettier on staged files (`lint-staged`) and lints the admin panel when its TypeScript changes.
 
+## Security and observability
+
+- **API hardening:** Helmet, CORS allow-list, 1 MB body limit, request timeouts, Redis-backed rate limiting (required in stage/production), brute-force protection, `sanitizeMongoFilter` with explicit field allow-lists, Joi/Zod validation, idempotency keys, and an audit-log middleware.
+- **Reliability:** circuit breaker around email delivery, graceful shutdown that closes DB connections and flushes Sentry, readiness probes (`/health/ready` checks MongoDB and Redis).
+- **Tracing:** `X-Request-Id` flows from browser to API logs (Pino, shipped to Logtail); Sentry covers errors and traces in web and API.
+- **Web:** CSP and security headers are generated from one source (`pnpm --filter web sync:headers`, verified by `check:headers`); analytics are Cloudflare Web Analytics, GA4 and Web Vitals.
+
+## AI agents and MCP
+
+The repo is set up to be worked on with coding agents. Skills live in [`.claude/skills/`](.claude/skills/) (37 of them) and are described in the [Skills guide](docs/CLAUDE_SKILLS_GUIDE.md); start with `/ask-rohan` if unsure which to use.
+
+| Stage         | Skills                                                            |
+| ------------- | ----------------------------------------------------------------- |
+| Clarify       | `/grill-with-docs`, `/grill-me`, `/wait-what`                     |
+| Design        | `/domain-modeling`, `/codebase-design`, `/prototype`, `/research` |
+| Plan          | `/to-spec`, `/to-tickets`, `/wayfinder`                           |
+| Build         | `/tdd`, `/implement`, `/implement-spec`                           |
+| Verify & ship | `/diagnosing-bugs`, `/code-review`, `/pr`, `/retro`               |
+
+- **`apps/web` rules:** every change there must follow [`web-portal-standards`](.claude/skills/web-portal-standards/SKILL.md) (RSC-first, Core Web Vitals, SEO/GEO, CSP, accessibility, verification gates). [`.agent/rules/`](.agent/rules/web-portal-standards.md) enforces this for other agent tools.
+- **Vocabulary:** [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md) links the glossaries ([skills](.claude/GLOSSARY.md), [admin access](apps/api/GLOSSARY.md)). Use those terms (for example **Operator**, not "admin user").
+- **Guardrails:** `git-guardrails-claude-code` blocks destructive git commands in Claude Code.
+- **MCP server and agent gateway:** `apps/mcp-server` exposes six blog tools (`blogs_list_recent`, `blogs_get_by_id_or_slug`, `blogs_create_draft`, `blogs_update_draft`, `blogs_delete_draft`, `blogs_publish_blog`). `apps/api` serves `POST /api/v1/agent/chat` and `/agent/confirm` behind `AGENT_GATEWAY_ENABLED`, with a read / write / confirm-required policy and single-use, expiring confirmation tokens. Publishing stays off unless `MCP_ALLOW_BLOG_PUBLISH=true`. The phased plan is in [`MCP_ROADMAP.md`](MCP_ROADMAP.md).
+
 ## Branches, CI and deploys
 
 `develop` deploys to **stage**, `main` deploys to **production**. Open pull requests into `develop`.
@@ -162,10 +186,16 @@ Also scheduled: `security-audit.yml` (weekly dependency audit) and `flyio-keep-a
   - [0002](docs/adr/0002-multi-repo-verticals-composed-at-the-edge.md) Multi-repo verticals composed at the Cloudflare edge
   - [0003](docs/adr/0003-move-web-off-next-on-pages.md) Move `apps/web` off next-on-pages _(proposed)_
 - [`CLAUDE.md`](CLAUDE.md) — engineering conventions for humans and coding agents.
+- [`docs/CLAUDE_SKILLS_GUIDE.md`](docs/CLAUDE_SKILLS_GUIDE.md) — agent skills playbook and lifecycle.
+- [`docs/IMPLEMENTATION_CONTEXT.md`](docs/IMPLEMENTATION_CONTEXT.md) — Feb 2026 snapshot: security, observability, SEO, analytics and MCP work done, plus known issues.
+- [`docs/WEB_PORTAL_AUDIT_2026.md`](docs/WEB_PORTAL_AUDIT_2026.md) — `apps/web` audit and remediation backlog.
+- [`STAFF_ENGINEER_REVIEW.md`](STAFF_ENGINEER_REVIEW.md) — staff-level gap analysis and priority matrix.
+- [`MCP_ROADMAP.md`](MCP_ROADMAP.md) — phased MCP and agent-gateway plan.
 - Related repos: [`js-fundamentals`](https://github.com/RohanGau/js-fundamentals) (language lab), [`frontend-architecture-lab`](https://github.com/RohanGau/frontend-architecture-lab) (architecture curriculum experiments).
 
 ## Known in-flight work
 
 - **Admin panel migration:** `apps/admin` and the legacy `ADMIN_TOKEN` path (`ENABLE_LEGACY_ADMIN_TOKEN`) remain until the cutover in ADR-0001 removes them together.
 - **Edge router cutover:** `/admin*` is still served by a Worker configured in the Cloudflare dashboard until `apps/edge-router` is deployed.
+- **MCP and agents:** `apps/mcp-server` authenticates with a bearer token, but ADR-0001 removed the static admin token, so its API calls fail until a service credential exists. The `/assistant` web UI, remote MCP transport and a dedicated MCP audit model are not built yet (see [`MCP_ROADMAP.md`](MCP_ROADMAP.md)).
 - **next-on-pages is archived:** `apps/web` will move to `@opennextjs/cloudflare` on Workers (ADR-0003).
