@@ -185,6 +185,7 @@ Also scheduled: `security-audit.yml` (weekly dependency audit) and `flyio-keep-a
   - [0001](docs/adr/0001-operators-google-only-no-static-admin-token.md) Operators sign in with Google only
   - [0002](docs/adr/0002-multi-repo-verticals-composed-at-the-edge.md) Multi-repo verticals composed at the Cloudflare edge
   - [0003](docs/adr/0003-move-web-off-next-on-pages.md) Move `apps/web` off next-on-pages _(proposed)_
+  - [0004](docs/adr/0004-branch-protection-with-one-ci-gate-check.md) Protect `main` with a PR and one `ci-gate` check
 - [`CLAUDE.md`](CLAUDE.md) — engineering conventions for humans and coding agents.
 - [`docs/CLAUDE_SKILLS_GUIDE.md`](docs/CLAUDE_SKILLS_GUIDE.md) — agent skills playbook and lifecycle.
 - [`docs/IMPLEMENTATION_CONTEXT.md`](docs/IMPLEMENTATION_CONTEXT.md) — Feb 2026 snapshot: security, observability, SEO, analytics and MCP work done, plus known issues.
