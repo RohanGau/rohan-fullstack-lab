@@ -1,0 +1,43 @@
+name: CI gate
+
+# The single required check for `main` (branch protection). Every other workflow is
+# path-filtered, so requiring them directly would leave PRs that skip them pending forever.
+# This job always runs, waits for whichever checks started on the PR head commit, and fails
+# if any of them failed. Checks named "... (Advisory)" never block.
+on:
+  pull_request:
+    branches: [main, develop]
+
+concurrency:
+  group: ci-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  checks: read
+  contents: read
+
+jobs:
+  ci-gate:
+    name: ci-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Wait for the other checks on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          sleep 30 # give path-filtered workflows time to register their check runs
+          while :; do
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs?per_page=100" \
+              --jq '[.check_runs[] | select(.name != "ci-gate" and (.name | endswith("(Advisory)") | not))]')
+            failed=$(jq -r '.[] | select(.conclusion as $c
+              | ["failure","cancelled","timed_out","action_required","startup_failure"] | index($c))
+              | "\(.name): \(.conclusion)"' <<<"$runs")
+            pending=$(jq -r '.[] | select(.status != "completed") | .name' <<<"$runs")
+            if [ -n "$failed" ]; then echo "::error::Failed checks:"; echo "$failed"; exit 1; fi
+            if [ -z "$pending" ]; then
+              echo "All checks passed:"; jq -r '.[] | "\(.name): \(.conclusion)"' <<<"$runs"; exit 0
+            fi
+            echo "Waiting on: $(paste -sd, <<<"$pending")"; sleep 20
+          done

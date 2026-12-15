@@ -3,6 +3,7 @@
 #   apps/api          → localhost:5050  (pnpm api:dev)
 #   apps/admin-panel  → localhost:5174  (pnpm admin-panel:dev)
 #   apps/web          → localhost:3000  (pnpm web:dev)
+#   frontend-architecture-lab/apps/react-app → localhost:5175 (pnpm --filter react-app dev)
 https://local.rohangautam.dev {
 	tls internal
 
@@ -17,6 +18,11 @@ https://local.rohangautam.dev {
 	@admin path /admin /admin/*
 	handle @admin {
 		reverse_proxy localhost:5174
+	}
+
+	@lab-react-app path /lab/react-app /lab/react-app/*
+	handle @lab-react-app {
+		reverse_proxy localhost:5175
 	}
 
 	handle {
