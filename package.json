@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "------------ BUILD ------------": "",
+    "check:secrets": "node scripts/check-env-secrets.mjs",
     "build:packages": "pnpm --filter \"./packages/*\" run build",
     "build:types": "pnpm --filter @fullstack-lab/types... build",
     "build:api": "pnpm --filter node-backend... build",
