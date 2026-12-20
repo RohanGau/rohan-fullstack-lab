@@ -4,15 +4,15 @@ Real values never go in git. They live in one vault, and each host gets a copy p
 
 ## Where things live
 
-| What                        | Where                                                                                                  |
-| --------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Source of truth             | Your password manager (one item per app and environment, e.g. `rohan-api / stage`, `rohan-api / prod`) |
-| Names of every variable     | `apps/api/.env.example` (committed, no values)                                                         |
-| Public config (not secrets) | `apps/*/.env.production`, `.env.stage`, `apps/web/.env`: `NEXT_PUBLIC_*`, `VITE_*`, origins, ports     |
-| API runtime (Fly.io)        | Fly secrets for `rohan-backend-api` (prod) and `rohan-backend-api-stage` (stage)                       |
-| Workers (email, edge)       | `wrangler secret` per Worker, `-stage` suffix for stage                                                |
-| CI deploys                  | GitHub Environments `stage` and `production`                                                           |
-| Local dev                   | `apps/api/.env` (git-ignored) copied from the stage vault item, never from production                  |
+| What                        | Where                                                                                                        |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Source of truth             | Bitwarden (free tier): one secure note per app and environment, e.g. `rohan-api / stage`, `rohan-api / prod` |
+| Names of every variable     | `apps/api/.env.example` (committed, no values)                                                               |
+| Public config (not secrets) | `apps/*/.env.production`, `.env.stage`, `apps/web/.env`: `NEXT_PUBLIC_*`, `VITE_*`, origins, ports           |
+| API runtime (Fly.io)        | Fly secrets for `rohan-backend-api` (prod) and `rohan-backend-api-stage` (stage)                             |
+| Workers (email, edge)       | `wrangler secret` per Worker, `-stage` suffix for stage                                                      |
+| CI deploys                  | GitHub Environments `stage` and `production`                                                                 |
+| Local dev                   | `apps/api/.env` (git-ignored) copied from the stage vault item, never from production                        |
 
 The Docker image excludes `apps/api/.env*` (`.dockerignore`), so production never reads a file: it reads Fly secrets.
 
@@ -22,26 +22,47 @@ The Docker image excludes `apps/api/.env*` (`.dockerignore`), so production neve
 2. **Smallest scope.** The stage Mongo user reaches only the stage database. R2 and Cloudflare tokens get only the permissions the app needs.
 3. **No secret in a tracked file.** `scripts/check-env-secrets.mjs` runs in the pre-commit hook and in the `Secret guard` workflow (`ci-gate` waits for it). It prints names, never values.
 4. **Public is not secret.** `NEXT_PUBLIC_*`, `VITE_*`, `GOOGLE_CLIENT_ID`, Turnstile _site_ key and Sentry DSN ship to browsers by design.
-5. **Back up the vault, not the repo.** Keep the vault's recovery method (emergency kit or recovery key) offline.
+5. **Back up the vault, not the repo.** Keep the Bitwarden recovery code and master password on paper, offline.
+
+## Bitwarden setup (free tier, once)
+
+1. Create an account at bitwarden.com. Use a long unique master password. Write it down and keep the paper offline.
+2. Turn on two-step login with an authenticator app (not SMS). Save the **recovery code** offline. Without the master password and the recovery code, nothing can be recovered.
+3. Create one **secure note** per environment: `rohan-api / stage` and `rohan-api / prod`. The note text is plain dotenv lines, one `NAME=value` per line, with the names from `apps/api/.env.example`.
+4. Never reuse a value between the stage and prod notes.
+5. Install the CLI: `brew install bitwarden-cli`, then `bw login` once.
+
+Each terminal session: `export BW_SESSION="$(bw unlock --raw)"`. Lock again with `bw lock`.
+
+## Local setup from the vault
+
+Local development uses the **stage** note, never prod:
+
+```bash
+export BW_SESSION="$(bw unlock --raw)"
+scripts/env-from-bitwarden.sh "rohan-api / stage" apps/api/.env
+```
+
+It writes `apps/api/.env` with mode 600, refuses to overwrite without `--force`, and prints variable names only. The API will not start without the four `CLOUDFLARE_R2_*` variables and a Mongo URI; everything else in the example can stay blank until you use that feature. For the web app, copy `apps/web/.env.example` to `apps/web/.env.local` (public values only).
 
 ## Get a value back later
 
-- Open the vault item (`rohan-api / stage`) and copy the variable.
-- For local dev: paste the stage items into `apps/api/.env` (mode 600). Or run through your vault CLI so nothing touches disk, e.g. `op run --env-file=… -- pnpm dev` or `doppler run -- pnpm dev`.
+- Open the Bitwarden note (`rohan-api / stage`) and copy the variable.
+- For local dev: run `scripts/env-from-bitwarden.sh` (above), or paste the stage values into `apps/api/.env` (mode 600).
 - To see what a host currently has (names only): `fly secrets list -a rohan-backend-api-stage`.
 
 ## Push values to a host
 
-Export the item to a temporary file with mode 600, dry-run first, then apply, then delete the file.
+Write the note to a temporary file with mode 600, dry-run first, then apply, then delete the file.
 
 ```bash
-chmod 600 /path/to/api.stage.env
-scripts/sync-secrets.sh --target fly --env stage --file /path/to/api.stage.env           # names only
-scripts/sync-secrets.sh --target fly --env stage --file /path/to/api.stage.env --apply
-shred -u /path/to/api.stage.env 2>/dev/null || rm -P /path/to/api.stage.env              # macOS: rm -P
+(umask 077; bw get notes "rohan-api / stage" > /tmp/api.stage.env)
+scripts/sync-secrets.sh --target fly --env stage --file /tmp/api.stage.env           # names only
+scripts/sync-secrets.sh --target fly --env stage --file /tmp/api.stage.env --apply
+shred -u /tmp/api.stage.env 2>/dev/null || rm -P /tmp/api.stage.env              # macOS: rm -P
 ```
 
-`--target cloudflare --worker <name>` and `--target github` work the same way. The script was syntax-checked and dry-run only; test `--apply` on stage first, and check `wrangler secret bulk` and `gh secret set --env-file` against current docs.
+`--target cloudflare --worker <name>` and `--target github` work the same way. The scripts were syntax-checked, and `sync-secrets.sh` was only dry-run; `env-from-bitwarden.sh` was tested with a stand-in `bw`, not a real vault. Try `--apply` on stage first, and check `bw get notes`, `wrangler secret bulk` and `gh secret set` against current docs.
 
 ## Rotation checklist (the old values were public in git history until 2026-12-20)
 
