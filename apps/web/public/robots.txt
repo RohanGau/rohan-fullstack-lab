@@ -7,3 +7,4 @@ Host: https://rohangautam.dev
 
 # Sitemaps
 Sitemap: https://rohangautam.dev/sitemap.xml
+Sitemap: https://rohangautam.dev/lab/sitemap.xml

@@ -8,7 +8,8 @@ pnpm-debug.log*
 # Environment variables and secrets
 .env
 .env.*
-!.env.example   # allow safely publishing an example env file
+# allow safely publishing an example env file
+!.env.example
 .env.local
 
 # Logs and runtime

@@ -24,3 +24,14 @@ dist-ssr
 *.sln
 *.sw?
 .env.local
+
+# Secrets (docs/SECRETS.md): real values never go in git.
+# apps/*/.env.production and .env.stage hold public config only and stay tracked;
+# scripts/check-env-secrets.mjs fails the commit if a secret-looking value ends up in one.
+.env
+.env.local
+.env.*.local
+.env.sentry-build-plugin
+apps/api/.env
+!.env.example
+!apps/*/.env.example
