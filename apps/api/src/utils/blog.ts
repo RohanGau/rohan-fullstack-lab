@@ -1,4 +1,4 @@
-import type { FilterQuery } from 'mongoose';
+import type { QueryFilter } from 'mongoose';
 import Blog from '../models/Blog';
 
 type AnyObj = Record<string, any>;
@@ -6,7 +6,7 @@ type AnyObj = Record<string, any>;
 // Escape user input for regex safely
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-export function buildBlogQuery(filter: AnyObj): FilterQuery<typeof Blog> {
+export function buildBlogQuery(filter: AnyObj): QueryFilter<typeof Blog> {
   const q: AnyObj = {};
 
   // exact filters

@@ -2,7 +2,8 @@ name: API and services CI
 
 # Quality gate for the API, MCP server, email worker and edge router, which had no CI before
 # (ADR-0004). No deploy here: the API ships to Fly.io with `pnpm api:deploy:stage|prod`.
-# ci-gate.yml waits on these jobs for every pull request.
+# ci-gate.yml waits on these jobs for every pull request. Tasks run through Turborepo (turbo.json):
+# shared packages build first, and unchanged packages replay from the cached .turbo/cache.
 
 on:
   pull_request:
@@ -34,6 +35,9 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+
 jobs:
   api:
     name: API lint, typecheck, test
@@ -55,17 +59,19 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Build shared packages
-        run: pnpm build:packages
+      - name: Turbo cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-api-${{ github.job }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-api-${{ github.job }}-
 
-      - name: Lint
-        run: pnpm --filter node-backend lint
+      - name: Lint, typecheck, test
+        run: pnpm turbo run lint typecheck test --filter=node-backend
 
-      - name: Typecheck
-        run: pnpm --filter node-backend exec tsc --noEmit
-
-      - name: Test
-        run: pnpm --filter node-backend test
+      - name: Prune turbo cache entries older than 7 days
+        if: always()
+        run: find .turbo/cache -type f -mtime +7 -delete 2>/dev/null || true
 
   services:
     name: MCP server, email worker and edge router
@@ -86,11 +92,16 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Build shared packages
-        run: pnpm build:packages
+      - name: Turbo cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-api-${{ github.job }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-api-${{ github.job }}-
 
-      - name: Typecheck
-        run: pnpm --filter mcp-server --filter worker-email --filter edge-router check
+      - name: Typecheck and test
+        run: pnpm turbo run typecheck test --filter=mcp-server --filter=worker-email --filter=edge-router
 
-      - name: Edge router tests
-        run: pnpm --filter edge-router test
+      - name: Prune turbo cache entries older than 7 days
+        if: always()
+        run: find .turbo/cache -type f -mtime +7 -delete 2>/dev/null || true

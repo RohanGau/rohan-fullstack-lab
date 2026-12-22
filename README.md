@@ -175,7 +175,7 @@ The repo is set up to be worked on with coding agents. Skills live in [`.claude/
 | `apps/worker-email` | `pnpm worker:email:deploy` (secrets via `wrangler secret put`)                                                                                                                                  |
 | `apps/edge-router`  | `pnpm edge-router:deploy:stage`, `pnpm edge-router:deploy:prod`                                                                                                                                 |
 
-Also scheduled: `security-audit.yml` (weekly dependency audit) and `flyio-keep-alive.yml` (keeps the Fly.io API warm).
+Also: `security-audit.yml` blocks PRs that add a critical advisory to a production dependency (`node scripts/audit-gate.mjs`) and posts a full weekly report. `repo-checks.yml` runs `pnpm check` on every PR.
 
 ---
 

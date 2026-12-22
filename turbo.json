@@ -1,0 +1,18 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "globalPassThroughEnv": ["CI", "HOME", "TMPDIR", "MONGOMS_*", "PLAYWRIGHT_*"],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "env": ["ANALYZE", "NEXT_DISABLE_IMAGE_OPTIMIZATION", "SENTRY_DSN", "SENTRY_ENVIRONMENT"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "!.next/dev/**"]
+    },
+    "typecheck": { "dependsOn": ["^build"] },
+    "lint": { "dependsOn": ["^build"] },
+    "test": { "dependsOn": ["^build"], "inputs": ["$TURBO_DEFAULT$", ".env*"] },
+    "format:check": {},
+    "check:headers": {},
+    "size": { "dependsOn": ["build"] }
+  }
+}

@@ -47,7 +47,9 @@ export async function listOperators(req: Request, res: Response) {
       .populate<{ roles: IRoleDb[] }>('roles');
 
     setListHeaders(res, skip, operators.length, total);
-    res.status(200).json(operators.map((operator) => toOperatorDto(operator as PopulatedOperator)));
+    res
+      .status(200)
+      .json(operators.map((operator) => toOperatorDto(operator as unknown as PopulatedOperator)));
   } catch (error) {
     logger.error({ err: error }, 'Listing Operators failed');
     res.status(500).json({ message: 'Could not list Operators' });

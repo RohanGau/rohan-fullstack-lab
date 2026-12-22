@@ -11,11 +11,10 @@ const UserSchema = new Schema<IUserDb>({
   role: { type: String, enum: ['admin', 'editor', 'user'], default: 'user' },
 });
 
-UserSchema.pre('save', async function (next) {
+UserSchema.pre('save', async function () {
   const user = this as UserDocument;
-  if (!user.isModified('password')) return next();
+  if (!user.isModified('password')) return;
   user.password = await bcrypt.hash(user.password, 10);
-  next();
 });
 
 UserSchema.methods.comparePassword = function (candidate: string) {

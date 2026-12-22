@@ -37,9 +37,10 @@ packages/
   constants/      # shared constants; one folder per feature with a single index.ts, helpers in utils/
 docs/TRACKER.md   # one row per app: status active | retired, CI workflow, deploy path
 docs/adr/         # decisions; docs/agents/ = agent memory (HANDOFF, PREFERENCES, GLOSSARY)
-scripts/          # check-env-secrets, check-agents (+ .local), check-guardrails: `pnpm check`
+scripts/          # check-env-secrets, check-agents (+ .local), check-guardrails: `pnpm check`; audit-gate: `pnpm check:audit`
+turbo.json        # Turborepo task graph (build before lint/typecheck/test) and cache; `pnpm verify` runs it
 .agents/skills/   # agent skills (.claude/skills symlinks here); guide: docs/CLAUDE_SKILLS_GUIDE.md
-.github/workflows # ci-gate (required), repo-checks, api, admin-panel, web-cloudflare, security-audit, secret-guard
+.github/workflows # ci-gate (required), repo-checks, api, admin-panel, web-cloudflare, security-audit, docker-build (manual)
 ```
 
 ## Commands
@@ -47,29 +48,34 @@ scripts/          # check-env-secrets, check-agents (+ .local), check-guardrails
 ```bash
 pnpm install --frozen-lockfile
 pnpm check                                # guardrails, no install needed, <1 s: env secrets, agent docs, workflows, app coverage
-pnpm build:packages                       # required after changing packages/*; api:dev, mcp:dev, test, worker:email:* run it for you
+pnpm verify                               # every app (not retired admin): format, headers, lint, typecheck, test; cached by Turborepo
+pnpm verify:changed                       # same, only packages changed since origin/develop and their dependents
+pnpm check:audit                          # fails on a critical advisory in a production dependency (what security-audit.yml runs)
+pnpm build:packages                       # turbo builds packages/*; lint/typecheck/test via turbo build them for you
 pnpm api:dev | pnpm web:dev | pnpm admin-panel:dev | pnpm mcp:dev
 ```
 
-Checks per area (run the ones for what you touched before you say "done"; CI runs the same):
+Checks per area (run the ones for what you touched before you say "done"; CI runs the same through `pnpm turbo run <tasks> --filter=<app>`). Every app uses the same task names: `lint`, `typecheck`, `test`, `build`.
 
-| Area                                   | Commands                                                                                                             |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `apps/api`                             | `pnpm --filter node-backend lint`, `pnpm --filter node-backend exec tsc --noEmit`, `pnpm --filter node-backend test` |
-| `apps/admin-panel`                     | `pnpm --filter admin-panel format:check`, `lint`, `typecheck`, `test`, `build`, `size`                               |
-| `apps/web`                             | `pnpm --filter web lint`, `typecheck`, `test`, `check:headers`; `test:e2e` (Playwright) for UI flows                 |
-| `apps/edge-router`                     | `pnpm --filter edge-router check`, `pnpm --filter edge-router test`                                                  |
-| `apps/mcp-server`, `apps/worker-email` | `pnpm --filter mcp-server --filter worker-email check`                                                               |
-| `packages/*`                           | `pnpm build:packages`, then the checks of every app that imports the package                                         |
-| docs, skills, workflows, new apps      | `pnpm check`                                                                                                         |
+| Area                                   | Commands                                                                                                   |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `apps/api`                             | `pnpm turbo run lint typecheck test --filter=node-backend`                                                 |
+| `apps/admin-panel`                     | `pnpm turbo run format:check lint typecheck test build size --filter=admin-panel`                          |
+| `apps/web`                             | `pnpm turbo run check:headers lint typecheck test --filter=web`; `pnpm --filter web test:e2e` for UI flows |
+| `apps/edge-router`                     | `pnpm turbo run typecheck test --filter=edge-router`                                                       |
+| `apps/mcp-server`, `apps/worker-email` | `pnpm turbo run typecheck --filter=mcp-server --filter=worker-email`                                       |
+| `packages/*`                           | `pnpm verify:changed` (rebuilds the package and checks every app that imports it)                          |
+| docs, skills, workflows, new apps      | `pnpm check`                                                                                               |
 
-Single test: `pnpm --filter node-backend exec vitest run tests/auth.session.test.ts` or `-t "test name"`. Avoid `pnpm -r test`: it runs the retired `apps/admin` react-scripts suite; use `pnpm -r --filter '!admin' test`.
+Single test: `pnpm --filter node-backend exec vitest run tests/auth.session.test.ts` or `-t "test name"`. `pnpm test` skips the retired `apps/admin`; avoid `pnpm -r test`, which runs its react-scripts suite.
 
 ## Quality gates
 
 - Hooks: pre-commit = `check-env-secrets` + `check-agents` + `check-guardrails` + lint-staged Prettier + admin-panel lint when its TS is staged.
 - `pnpm check` enforces: every `uses:` pinned to a commit SHA and every workflow has `permissions:`; every `apps/*` folder has a TRACKER row and a Layout line; every `active` app is in a pull-request workflow's `paths:`; no code reads `ADMIN_TOKEN`; no source file under `apps/*/src` or `packages/*/src` is git-ignored; every skill is listed below; relative Markdown links resolve; HANDOFF stays under 60 lines.
 - API: `tests/routes.guards.test.ts` fails if a POST/PUT/PATCH/DELETE route has no `requirePermission`/`requireAuth`/`requireCaptcha` guard and is not on its public list. Lint runs with `--max-warnings 74` (a ratchet): lower it when you remove warnings, never raise it.
+- Dependencies: `security-audit.yml` blocks a PR that leaves a critical advisory in a production dependency of a live app (`scripts/audit-gate.mjs`; advisories reachable only through a `retired` TRACKER app are listed, not blocking) and posts a full report weekly. Fix by upgrading the parent package or a `pnpm.overrides` entry.
+- Tests: jest-dom matchers are registered on each app's own `expect` (`src/test/setup.ts`) with a local type bridge (`src/test/jest-dom.d.ts`); do not switch back to `import '@testing-library/jest-dom/vitest'`, which binds to whichever `vitest` pnpm hoists.
 - CI: `ci-gate` is the only required check on `main`; it waits for every other check on the PR ([ADR-0004](docs/adr/0004-branch-protection-with-one-ci-gate-check.md)). A job named `... (Advisory)` never blocks. A new workflow is covered automatically.
 - New app: add a row to [docs/TRACKER.md](docs/TRACKER.md), a line to Layout above, and its path to a pull-request workflow (or extend `api.yml`); `pnpm check` tells you what is missing.
 - Workflows: pin every `uses:` to a full commit SHA with a `# vX` comment, and set `permissions:` to the minimum (default `contents: read`).
@@ -81,7 +87,7 @@ Single test: `pnpm --filter node-backend exec vitest run tests/auth.session.test
 2. Never read, print, commit or paste `.env` values or secrets. Placeholders only in `.env.example`; see [docs/SECRETS.md](docs/SECRETS.md).
 3. Never deploy (`*:deploy:*`, `fly deploy`, `wrangler deploy`) or push to `main` unless the user asks in this session.
 4. Never skip, delete or loosen a failing test, lint rule or budget to make a gate green. Fix the cause or ask.
-5. Never weaken branch protection, `ci-gate.yml`, `secret-guard.yml` or workflow `permissions:`.
+5. Never weaken branch protection, `ci-gate.yml`, `repo-checks.yml` (env-secret scan) or workflow `permissions:`.
 6. Every bug fix gets a regression test; every guarded API action maps to exactly one permission (Operator, Role, Permission; say "Operator", not "admin user").
 
 ## Coding standards

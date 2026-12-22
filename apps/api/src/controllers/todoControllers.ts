@@ -58,7 +58,9 @@ export const updateTodo = async (req: Request, res: Response) => {
   }
   try {
     logger.info({ id: req.params.id }, 'Updating todo');
-    const updated = await Todo.findByIdAndUpdate(req.params.id, req.validatedBody, { new: true });
+    const updated = await Todo.findByIdAndUpdate(req.params.id, req.validatedBody, {
+      returnDocument: 'after',
+    });
     if (!updated) {
       logger.warn({ id: req.params.id }, 'Todo not found for update');
       return res.status(404).json({ error: TODO_ERROR_MESSAGES.TODO_NOT_FOUND });

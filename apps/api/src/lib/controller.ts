@@ -133,7 +133,7 @@ export function makeUpdateHandler<T>(opts: WriteOptions<T>) {
       const updated = await model.findByIdAndUpdate(
         id,
         { $set: update },
-        { new: true, runValidators: true, strict: 'throw' }
+        { returnDocument: 'after', runValidators: true, strict: 'throw' }
       );
       if (!updated) return res.status(404).json({ error: 'NOT_FOUND' });
 

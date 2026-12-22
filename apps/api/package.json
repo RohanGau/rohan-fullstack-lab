@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "nodemon --watch src --exec ts-node src/index.ts",
     "build": "tsc",
+    "typecheck": "tsc --noEmit",
     "start": "node dist/index.js",
     "lint": "eslint 'src/**/*.{ts,js}' --max-warnings 74",
     "format": "prettier --write 'src/**/*.{ts,js,json,md}'",
@@ -17,8 +18,8 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.863.0",
-    "@aws-sdk/s3-request-presigner": "^3.863.0",
+    "@aws-sdk/client-s3": "^3.1195.0",
+    "@aws-sdk/s3-request-presigner": "^3.1195.0",
     "@fullstack-lab/constants": "workspace:*",
     "@fullstack-lab/types": "workspace:*",
     "@logtail/pino": "^0.5.7",
@@ -35,8 +36,8 @@
     "helmet": "^8.1.0",
     "joi": "^17.13.3",
     "jsonwebtoken": "^9.0.2",
-    "mongodb": "^6.17.0",
-    "mongoose": "^8.16.3",
+    "mongodb": "^7.10.1",
+    "mongoose": "^9.13.6",
     "nanoid": "^5.1.5",
     "nodemailer": "^7.0.5",
     "opossum": "^9.0.0",
@@ -53,7 +54,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/mongoose": "^5.11.96",
     "@types/node": "^24.0.15",
-    "@types/nodemailer": "^7.0.0",
+    "@types/nodemailer": "^8.0.2",
     "@types/opossum": "^8.1.9",
     "@types/supertest": "^6.0.2",
     "@types/swagger-jsdoc": "^6.0.4",
@@ -70,6 +71,6 @@
     "supertest": "^7.0.0",
     "ts-node": "^10.9.2",
     "typescript": "^5.8.3",
-    "vitest": "^3.0.5"
+    "vitest": "^5.1.2"
   }
 }
