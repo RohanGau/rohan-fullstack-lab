@@ -90,6 +90,9 @@
   "author": "Rohan Kumar",
   "license": "ISC",
   "packageManager": "pnpm@10.14.0",
+  "engines": {
+    "node": ">=22.19.0"
+  },
   "devDependencies": {
     "@cloudflare/next-on-pages": "^1.13.13",
     "dotenv-cli": "^11.0.0",

@@ -5,14 +5,14 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { PERMISSIONS } from '@fullstack-lab/constants';
-import { buildTestApp } from './helpers/app';
+import { serveTestApp } from './helpers/app';
 import { clearTestDb, startTestDb, stopTestDb } from './helpers/db';
 import { accessTokenFor, bearer, createOperator, operatorWithToken } from './helpers/operators';
 import Operator from '../src/models/Operator';
 import Role from '../src/models/Role';
 import { bootstrapAccessControl } from '../src/services/accessControlBootstrap';
 
-const app = buildTestApp();
+const app = serveTestApp();
 const API = '/api/v1';
 const MISSING_ID = '000000000000000000000000';
 

@@ -3,10 +3,10 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
-import { buildTestApp } from './helpers/app';
+import { serveTestApp } from './helpers/app';
 import { startTestDb, stopTestDb } from './helpers/db';
 
-const app = buildTestApp();
+const app = serveTestApp();
 
 beforeAll(async () => {
   await startTestDb();

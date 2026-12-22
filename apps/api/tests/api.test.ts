@@ -4,11 +4,11 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
-import { buildTestApp } from './helpers/app';
+import { serveTestApp } from './helpers/app';
 import { startTestDb, stopTestDb } from './helpers/db';
 import Blog from '../src/models/Blog';
 
-const app = buildTestApp();
+const app = serveTestApp();
 const API = '/api/v1';
 const MISSING_ID = '000000000000000000000000';
 
