@@ -23,4 +23,5 @@ Decision:
 - A new workflow is covered automatically; it needs no change to branch protection. To make a job non-blocking, end its name with `(Advisory)`.
 - The gate starts after a 30 s grace period; a workflow that registers later than that is not waited for. It costs one runner for the length of the slowest check.
 - `docker-build.yml` (API) runs on push only and has no tests, so the gate does not cover the API yet. Adding a pull-request test job for `apps/api` is the next step.
+- 2026-12-22: correction and follow-up. `docker-build.yml` builds the legacy `apps/admin` image, not the API; it is now manual-only. `api.yml` adds pull-request jobs for `apps/api` (lint, typecheck, tests), `apps/mcp-server`, `apps/worker-email` and `apps/edge-router`, so the gate covers them. All workflow actions are pinned to commit SHAs.
 - Hotfixes go through a pull request too. Emergency bypass: an admin temporarily disables "include administrators".

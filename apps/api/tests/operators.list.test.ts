@@ -80,12 +80,12 @@ describe('GET /api/v1/operators', () => {
     expect((await request(app).get(OPERATORS).set(bearer('not-a-token'))).status).toBe(401);
   });
 
-  it('refuses the static admin token: it is not an Operator', async () => {
+  it('refuses the retired static admin token with 401', async () => {
     const res = await request(app)
       .get(OPERATORS)
       .set(bearer(process.env.ADMIN_TOKEN as string));
 
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(401);
   });
 
   it.each(['content_manager', 'inbox_manager', 'viewer'])('refuses %s with 403', async (role) => {

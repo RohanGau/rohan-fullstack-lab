@@ -9,6 +9,7 @@ import { beforeAll, afterAll, vi } from 'vitest';
 process.env.NODE_ENV = 'test';
 process.env.PORT = '5051'; // Different port for tests
 process.env.MONGODB_URI = 'mongodb://localhost:27017/test-db';
+// A stale deployment may still carry ADMIN_TOKEN; tests assert it grants nothing (ADR-0001).
 process.env.ADMIN_TOKEN = 'test-admin-token';
 process.env.JWT_ACCESS_SECRET = 'test-access-secret-0123456789abcdef';
 process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-0123456789abcdef';

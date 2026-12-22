@@ -14,7 +14,6 @@ const EXCLUDED_PATHS = new Set<string>([
   '/health',
   '/api-docs',
   '/api-docs.json',
-  `${API_VERSIONS.CURRENT_PREFIX}/auth/token`,
   `${API_VERSIONS.CURRENT_PREFIX}/auth/login`,
   `${API_VERSIONS.CURRENT_PREFIX}/auth/refresh`,
   `${API_VERSIONS.CURRENT_PREFIX}/auth/logout`,

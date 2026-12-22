@@ -1,0 +1,41 @@
+name: Repo guardrails
+
+# Runs on every pull request (no path filter) so ci-gate always sees it. Zero-dependency Node
+# scripts, no install: env secrets, agent docs (AGENTS.md, skills, links, TRACKER) and workflow /
+# app coverage rules. Same command as the pre-commit hook: `pnpm check`.
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
+
+concurrency:
+  group: repo-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Env secrets, agent docs, workflow and app coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 20
+
+      - name: Env secrets
+        run: node scripts/check-env-secrets.mjs
+
+      - name: Agent docs
+        run: node scripts/check-agents.mjs
+
+      - name: Workflow and app guardrails
+        run: node scripts/check-guardrails.mjs

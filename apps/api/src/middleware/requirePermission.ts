@@ -7,11 +7,11 @@ import { requireAuth } from './requireAuth';
  * Lets through only an active Operator whose Roles currently include `permission`.
  * Permissions are read from the database on every request, so Role edits and
  * deactivation take effect at once, not when the access token expires.
- * 401: no or bad token. 403: signed in but not allowed (including the static admin token,
- * which is not an Operator).
+ * 401: no or bad token (the retired static admin token included). 403: signed in but not allowed.
+ * The returned middleware is named `requirePermission(<permission>)`; the route-guard test reads it.
  */
 export function requirePermission(permission: Permission) {
-  return (req: Request, res: Response, next: NextFunction) =>
+  const guard = (req: Request, res: Response, next: NextFunction) =>
     requireAuth(req, res, async (authError?: unknown) => {
       if (authError) return next(authError);
       try {
@@ -25,4 +25,6 @@ export function requirePermission(permission: Permission) {
         return next(error);
       }
     });
+  Object.defineProperty(guard, 'name', { value: `requirePermission(${permission})` });
+  return guard;
 }

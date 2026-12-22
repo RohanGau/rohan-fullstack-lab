@@ -3,52 +3,13 @@ import { Request, Response } from 'express';
 import User from '../models/User';
 import logger from '../utils/logger';
 import { validateSchema } from '../validation';
-import {
-  authLoginSchema,
-  authLogoutSchema,
-  authRefreshSchema,
-  authTokenExchangeSchema,
-} from '../validation/auth';
-import { getAuthorizationToken } from '../middleware/requireAuth';
+import { authLoginSchema, authLogoutSchema, authRefreshSchema } from '../validation/auth';
 import { resolveOperatorAccess } from '../services/operatorAccess';
-import {
-  getLegacyAdminUser,
-  isLegacyAdminToken,
-  issueAuthTokens,
-  revokeRefreshToken,
-  rotateRefreshToken,
-} from '../services/authTokens';
+import { issueAuthTokens, revokeRefreshToken, rotateRefreshToken } from '../services/authTokens';
 
 export const validateAuthLogin = validateSchema(authLoginSchema);
-export const validateAuthTokenExchange = validateSchema(authTokenExchangeSchema);
 export const validateAuthRefresh = validateSchema(authRefreshSchema);
 export const validateAuthLogout = validateSchema(authLogoutSchema);
-
-function resolveLegacyToken(req: Request): string {
-  const headerToken = getAuthorizationToken(req);
-  if (headerToken) return headerToken;
-  return String(req.validatedBody?.token || req.body?.token || '');
-}
-
-export async function exchangeLegacyToken(req: Request, res: Response) {
-  const token = resolveLegacyToken(req);
-
-  if (!token || !isLegacyAdminToken(token)) {
-    return res.status(401).json({ message: 'Unauthorized: Invalid admin token' });
-  }
-
-  try {
-    const tokens = await issueAuthTokens(getLegacyAdminUser());
-    res.status(200).json({
-      ...tokens,
-      role: 'admin',
-      authMode: 'legacy-token-exchange',
-    });
-  } catch (error) {
-    logger.error({ err: error }, 'Failed to exchange legacy admin token');
-    res.status(500).json({ message: 'Failed to issue auth tokens' });
-  }
-}
 
 export async function loginWithCredentials(req: Request, res: Response) {
   const { username, email, password } = req.validatedBody ?? {};

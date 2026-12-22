@@ -68,15 +68,15 @@ shred -u /tmp/api.stage.env 2>/dev/null || rm -P /tmp/api.stage.env             
 
 Rotate everything in the old `apps/api/.env`, stage and production, then store the new values in the vault and push them to the hosts.
 
-| Variable                                             | How to rotate                                                                                             |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `MONGODB_URI`                                        | Atlas: change the database user's password (or create a new user), update the URI, delete the old user    |
-| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`            | `openssl rand -base64 48` for each. Everyone is signed out, which is expected                             |
-| `ADMIN_TOKEN`, `ENABLE_LEGACY_ADMIN_TOKEN`           | Retire it (ADR-0001 says the static admin credential is removed). Set the flag to `false`, drop the value |
-| `EMAIL_PASS`                                         | Revoke the app password at the mail provider and create a new one                                         |
-| `TURNSTILE_SECRET_KEY`                               | Cloudflare dashboard: Turnstile, rotate the secret key                                                    |
-| `CLOUDFLARE_R2_ACCESS_KEY_ID` / `_SECRET_ACCESS_KEY` | Cloudflare: R2 API tokens, create a new token scoped to the bucket, delete the old one                    |
-| `CLOUDFLARE_QUEUE_TOKEN`                             | Cloudflare: API tokens, create a Queues-scoped token, delete the old one                                  |
+| Variable                                             | How to rotate                                                                                          |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `MONGODB_URI`                                        | Atlas: change the database user's password (or create a new user), update the URI, delete the old user |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`            | `openssl rand -base64 48` for each. Everyone is signed out, which is expected                          |
+| `ADMIN_TOKEN`, `ENABLE_LEGACY_ADMIN_TOKEN`           | Removed from the code (ADR-0001). Delete both from every host and from the vault                       |
+| `EMAIL_PASS`                                         | Revoke the app password at the mail provider and create a new one                                      |
+| `TURNSTILE_SECRET_KEY`                               | Cloudflare dashboard: Turnstile, rotate the secret key                                                 |
+| `CLOUDFLARE_R2_ACCESS_KEY_ID` / `_SECRET_ACCESS_KEY` | Cloudflare: R2 API tokens, create a new token scoped to the bucket, delete the old one                 |
+| `CLOUDFLARE_QUEUE_TOKEN`                             | Cloudflare: API tokens, create a Queues-scoped token, delete the old one                               |
 
 Order: create the new value, update the host, deploy and check `/health`, then revoke the old value.
 

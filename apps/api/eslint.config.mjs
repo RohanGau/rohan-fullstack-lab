@@ -45,6 +45,14 @@ export default [
       'no-useless-escape': 'warn',
     },
   },
+  // TypeScript resolves globals and ambient types (NodeJS, RequestInit) itself; no-undef only
+  // produces false positives on .ts files (typescript-eslint guidance).
+  {
+    files: ['**/*.ts'],
+    rules: {
+      'no-undef': 'off',
+    },
+  },
   // Ignore patterns
   {
     ignores: [

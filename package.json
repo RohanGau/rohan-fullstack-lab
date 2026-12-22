@@ -4,6 +4,10 @@
   "description": "Full-stack portfolio monorepo with Next.js, Express, and React Admin",
   "main": "index.js",
   "scripts": {
+    "------------ GUARDRAILS ------------": "",
+    "check": "node scripts/check-env-secrets.mjs && node scripts/check-agents.mjs && node scripts/check-guardrails.mjs",
+    "check:agents": "node scripts/check-agents.mjs",
+    "check:guardrails": "node scripts/check-guardrails.mjs",
     "------------ BUILD ------------": "",
     "build:packages": "pnpm --filter \"./packages/*\" run build",
     "build:types": "pnpm --filter @fullstack-lab/types... build",

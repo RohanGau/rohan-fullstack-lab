@@ -7,7 +7,7 @@
     "dev": "nodemon --watch src --exec ts-node src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
-    "lint": "eslint 'src/**/*.{ts,js}'",
+    "lint": "eslint 'src/**/*.{ts,js}' --max-warnings 74",
     "format": "prettier --write 'src/**/*.{ts,js,json,md}'",
     "test": "vitest run",
     "test:watch": "vitest",

@@ -146,10 +146,10 @@ router.get('/', async (_req: Request, res: Response) => {
  * /health/sentry-test:
  *   get:
  *     tags: [Health]
- *     summary: Test Sentry integration (requires admin token)
+ *     summary: Test Sentry integration (requires diagnostics:run)
  *     description: |
  *       Triggers a test error to verify Sentry is working.
- *       Requires ADMIN_TOKEN in Authorization header.
+ *       Requires an Operator access token with the diagnostics:run permission.
  *     security:
  *       - bearerAuth: []
  *     responses:
