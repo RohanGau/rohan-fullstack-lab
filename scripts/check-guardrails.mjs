@@ -29,7 +29,7 @@ for (const { file, text } of workflows) {
 }
 
 // 2. Every active app has a pull-request workflow whose `paths:` filter names it. Unfiltered
-// workflows (ci-gate, secret-guard, security-audit) gate or scan; they do not build an app.
+// workflows (ci-gate, repo-checks, security-audit) gate or scan; they do not build an app.
 const covers = (text, app) => {
   const prBlock =
     text.split(/^\s+pull_request:/m)[1]?.split(/^\s+(?:push|workflow_dispatch|schedule):/m)[0] ??

@@ -15,9 +15,8 @@ export const createContact = async (req: Request, res: Response) => {
   try {
     const contact = await Contact.create(req.validatedBody);
     await cache.bumpVersionNS(NS);
-    const result = contact.toObject();
-    result.id = result._id;
-    delete result._id;
+    const { _id, ...rest } = contact.toObject();
+    const result = { ...rest, id: _id };
 
     res.status(201).json({ result });
   } catch (err) {

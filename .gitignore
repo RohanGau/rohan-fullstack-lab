@@ -35,3 +35,6 @@ dist-ssr
 apps/api/.env
 !.env.example
 !apps/*/.env.example
+
+# Turborepo local cache
+.turbo

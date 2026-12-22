@@ -1,9 +1,11 @@
 # Handoff
 
-_Last updated: 2026-12-22, agent guardrails phases 0 and 1 (branch `chore/agent-guardrails-p0`, uncommitted)._
+_Last updated: 2026-12-22, CI efficiency and security fixes (branch `chore/ci-efficiency`, PR into `develop`)._
 
 ## Now
 
+- CI efficiency PR (`chore/ci-efficiency`): Next.js 15.4.4 → 15.5.31 (critical RCE advisories), mongoose 8 → 9 (`mongodb` 7.9 driver; pre hooks without `next()`, `returnDocument: 'after'`, `QueryFilter`), AWS SDK and vitest 5 everywhere. `security-audit.yml` now blocks only critical production advisories of live apps (`scripts/audit-gate.mjs`) and reports weekly; it was red on every run before. Deleted `flyio-keep-alive.yml` (never warmed anything: `min_machines_running=0`, never failed) and `secret-guard.yml` (duplicate of repo-checks). Web and admin-panel CI run on lockfile changes. Turborepo (`turbo.json`): `pnpm verify` is cached; CI caches `.turbo/cache`; web e2e reuses the quality job's Next build; Playwright browsers cached.
+- Production still runs the vulnerable Next.js until this PR reaches `main`.
 - Static `ADMIN_TOKEN` path removed from the API, MCP server and legacy admin ([ADR-0001](../adr/0001-operators-google-only-no-static-admin-token.md)). `POST /api/v1/auth/token` is gone (404); a static bearer gets 401 even with `ENABLE_LEGACY_ADMIN_TOKEN=true` (regression tests in `apps/api/tests/routes.permissions.test.ts`).
 - New `.github/workflows/api.yml`: lint, typecheck and tests for `apps/api`; typecheck for `mcp-server`, `worker-email`, `edge-router`; edge-router tests. `ci-gate` picks it up automatically ([ADR-0004](../adr/0004-branch-protection-with-one-ci-gate-check.md)).
 - `docker-build.yml` (legacy `apps/admin` image) is manual-only. Every workflow action is pinned to a commit SHA; `flyio-keep-alive.yml` has `permissions: {}`.
@@ -23,10 +25,10 @@ _Last updated: 2026-12-22, agent guardrails phases 0 and 1 (branch `chore/agent-
 
 ## Waiting on the user
 
-- Review and commit the branch (phases 0 and 1); `git add .claude/skills` (symlink) and the new files; open a PR into `develop`.
+- Merge the CI efficiency PR into `develop`, check stage, then promote to `main` (production Next.js RCE fix).
+- Web deploys with deprecated `@cloudflare/next-on-pages` (peer range ends at Next 15.5.2; 15.5.31 builds fine). Plan a move to `@opennextjs/cloudflare`.
 - `/api/v1/todos` POST, PUT and DELETE have no auth in production and no frontend uses them (listed in `KNOWN_UNGUARDED` in `routes.guards.test.ts`). Decide: guard with a permission or delete the routes.
 - Delete `ADMIN_TOKEN` and `ENABLE_LEGACY_ADMIN_TOKEN` from Fly.io secrets, GitHub secrets and Bitwarden.
-- Local `node_modules` is out of sync (three `@types/react` copies break local `web` and `admin-panel` typecheck; CI is green). Run `pnpm install`.
 
 ## Assumptions made
 
