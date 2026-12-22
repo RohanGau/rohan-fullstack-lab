@@ -18,10 +18,9 @@ _Last updated: 2026-12-22, CI efficiency and security fixes (branch `chore/ci-ef
 
 1. Delete `apps/admin` and `docker-build.yml` (cannot sign in any more).
 2. Password login `POST /api/v1/auth/login` still exists, although ADR-0001 says Operators are Google-only. Decide: remove it or amend the ADR.
-3. Root `Dockerfile` uses `node:18-alpine` (end of life); `apps/api/Dockerfile` uses node 20. Align on 20+ or 24 and add `.nvmrc`.
-4. `apps/mcp-server` loads `apps/api/.env`, so it sees the API signing secrets. Give it its own env file.
-5. Guardrails phases 2 to 4: scaffolds for new apps and packages, context hygiene, agent permissions and a doctor script.
-6. Lower the API lint ratchet as `any` warnings are fixed (74 now).
+3. `apps/mcp-server` loads `apps/api/.env`, so it sees the API signing secrets. Give it its own env file.
+4. Guardrails phases 2 to 4: scaffolds for new apps and packages, context hygiene, agent permissions and a doctor script.
+5. Lower the API lint ratchet as `any` warnings are fixed (74 now).
 
 ## Waiting on the user
 
@@ -32,5 +31,5 @@ _Last updated: 2026-12-22, CI efficiency and security fixes (branch `chore/ci-ef
 
 ## Assumptions made
 
-- CI for the API uses Node 20 to match `apps/api/Dockerfile`; admin-panel CI stays on Node 24.
+- Node 24 (`.nvmrc`) for CI and the API image; Node 20 reached end of life on 2026-04-30. The unused root `Dockerfile` (node 18) is deleted.
 - `apps/admin` is retired rather than migrated; its login now shows "Legacy admin login is retired. Use the admin panel at /admin."

@@ -569,7 +569,7 @@ AGENT_CONFIRM_STATUS = { CONFIRMED, NOT_FOUND, EXPIRED, FORBIDDEN };
 
 ### API (apps/api)
 
-**Runtime**: Node.js 20  
+**Runtime**: Node.js 24  
 **Framework**: Express.js  
 **Database**: MongoDB Atlas  
 **Cache**: Upstash Redis  
@@ -626,7 +626,7 @@ NEXT_PUBLIC_SENTRY_DSN=...
 
 ### MCP Server (apps/mcp-server)
 
-**Runtime**: Node.js 20  
+**Runtime**: Node.js 24  
 **Transport**: stdio (Cursor integration)  
 **Future**: HTTP transport planned
 

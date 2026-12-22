@@ -8,7 +8,7 @@ Answers to questions already asked. Agents: check here before asking; add a line
 
 ## Toolchain
 
-- pnpm 10.14.0 (`packageManager`). Node 20.19+ locally (README); API runtime image node 20; admin-panel CI node 24.
+- pnpm 10.14.0 (`packageManager`). Node 24 everywhere from `.nvmrc`: local, every workflow (`node-version-file`) and the API image (`node:24-alpine`); `engines` allows 22.19+.
 - Tests: Vitest (API, admin-panel, web, edge-router), Playwright for web e2e. Formatting: Prettier with `.prettierrc` only.
 
 ## Ways of working

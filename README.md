@@ -56,7 +56,7 @@ flowchart LR
 
 ### Prerequisites
 
-- **Node.js 20.19+** (22 LTS or 24 recommended) and **pnpm 10.14** — `corepack enable` picks the version from `package.json`.
+- **Node.js 24** (`.nvmrc`; 22.19+ works) and **pnpm 10.14** — `corepack enable` picks the version from `package.json`.
 - **MongoDB** — a local instance or a free Atlas cluster.
 - Optional: **Caddy** (`brew install caddy`) for the same-origin proxy, **Upstash Redis** for rate limiting, a **Cloudflare** account for R2, Queues and deploys.
 
