@@ -3,9 +3,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
-import { buildTestApp } from './helpers/app';
+import { serveTestApp } from './helpers/app';
 
-const app = buildTestApp();
+const app = serveTestApp();
 
 describe('OpenAPI documentation endpoints', () => {
   it('GET / advertises both Swagger UI and the OpenAPI JSON spec', async () => {

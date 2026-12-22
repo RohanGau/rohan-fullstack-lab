@@ -4,10 +4,10 @@
  */
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
-import { buildTestApp } from './helpers/app';
+import { serveTestApp } from './helpers/app';
 import { GOOGLE_AUTH_MAX_REQUESTS } from '../src/middleware/authRateLimit';
 
-const app = buildTestApp();
+const app = serveTestApp();
 
 describe('rate limiting of Operator sign-in endpoints', () => {
   it('refuses requests beyond the limit with 429, and the nonce and sign-in endpoints share one budget', async () => {

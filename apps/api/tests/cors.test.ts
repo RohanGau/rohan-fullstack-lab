@@ -3,11 +3,11 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
-import { buildTestApp } from './helpers/app';
+import { serveTestApp } from './helpers/app';
 import { GOOGLE_AUTH_MAX_REQUESTS } from '../src/middleware/authRateLimit';
 import { isAllowedOrigin } from '../src/utils/constant';
 
-const app = buildTestApp();
+const app = serveTestApp();
 
 describe('CORS configuration', () => {
   it('allows preflight OPTIONS and returns CORS headers for production and Pages admin origins', async () => {

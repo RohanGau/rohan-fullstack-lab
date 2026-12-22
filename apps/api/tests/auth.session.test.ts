@@ -4,7 +4,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
-import { buildTestApp } from './helpers/app';
+import { serveTestApp } from './helpers/app';
 import { clearTestDb, startTestDb, stopTestDb } from './helpers/db';
 import { bootstrapAccessControl } from '../src/services/accessControlBootstrap';
 import { verifyGoogleIdToken } from '../src/services/googleIdToken';
@@ -13,7 +13,7 @@ vi.mock('../src/services/googleIdToken', () => ({ verifyGoogleIdToken: vi.fn() }
 const fakeVerify = vi.mocked(verifyGoogleIdToken);
 
 const SUPER_ADMIN_EMAIL = process.env.SUPER_ADMIN_EMAIL as string;
-const app = buildTestApp();
+const app = serveTestApp();
 
 type Tokens = { accessToken: string; refreshToken: string };
 
