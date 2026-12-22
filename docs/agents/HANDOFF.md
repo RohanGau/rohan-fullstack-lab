@@ -9,6 +9,7 @@ _Last updated: 2026-12-22, agent guardrails phases 0 and 1 (branch `chore/agent-
 - `docker-build.yml` (legacy `apps/admin` image) is manual-only. Every workflow action is pinned to a commit SHA; `flyio-keep-alive.yml` has `permissions: {}`.
 - API ESLint: `no-undef` is off for `.ts` (TypeScript checks it); lint has 0 errors, warnings remain (mostly `no-explicit-any`).
 - Agent docs: `AGENTS.md` is canonical; `CLAUDE.md` imports it; `.github/copilot-instructions.md` points to it.
+- Fixed on `develop`: `apps/api/.gitignore` had an unanchored `lib/` that hid `src/lib/circuitBreaker.ts`, so the API did not compile from a clean checkout (found by the new API CI). Rule is now `/lib/`; `check-guardrails` fails on any git-ignored source file.
 - Phase 1: `pnpm check` (pre-commit and new `repo-checks.yml`) runs `check-env-secrets`, `check-agents` (shared with the siblings, plus `check-agents.local.mjs`) and `check-guardrails` (SHA pins, `permissions:`, every active app in [TRACKER](../TRACKER.md) and Layout and in a PR workflow `paths:`, no `ADMIN_TOKEN` reads). Skills moved to `.agents/skills/` (`.claude/skills` is a symlink). API: `tests/routes.guards.test.ts` fails on an unguarded mutation route; lint ratchet `--max-warnings 74`.
 
 ## Next

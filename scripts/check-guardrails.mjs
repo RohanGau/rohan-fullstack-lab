@@ -4,6 +4,7 @@
 //  1. Workflows: every `uses:` is pinned to a full commit SHA; every workflow sets `permissions:`.
 //  2. Coverage: every `active` app in docs/TRACKER.md is built by a pull-request workflow.
 //  3. ADR-0001: no code reads ADMIN_TOKEN or ENABLE_LEGACY_ADMIN_TOKEN; no env template sets them.
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -77,6 +78,29 @@ for (const file of [
   if (/^\s*(?:ADMIN_TOKEN|ENABLE_LEGACY_ADMIN_TOKEN)\s*=/m.test(readFileSync(file, 'utf8')))
     fail(file, 'defines ADMIN_TOKEN / ENABLE_LEGACY_ADMIN_TOKEN; removed by ADR-0001');
 }
+
+// 4. Source files that git ignores never reach CI or a clean checkout (an unanchored `lib/` once hid
+//    apps/api/src/lib/circuitBreaker.ts, so the API only compiled on one laptop).
+const ignoredSources = execFileSync(
+  'git',
+  [
+    'ls-files',
+    '--others',
+    '--ignored',
+    '--exclude-standard',
+    '--',
+    'apps/*/src/**',
+    'packages/*/src/**',
+  ],
+  { cwd: root, encoding: 'utf8' }
+)
+  .split('\n')
+  .filter((f) => /\.(ts|tsx|js|jsx|mjs|cjs)$/.test(f) && !f.includes('node_modules/'));
+for (const f of ignoredSources)
+  fail(
+    f,
+    'source file is git-ignored; fix the .gitignore rule (anchor it, e.g. /lib/) and add the file'
+  );
 
 if (errors.length) {
   console.error(`check-guardrails: ${errors.length} problem(s)\n  ${errors.join('\n  ')}`);

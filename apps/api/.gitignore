@@ -24,7 +24,7 @@ pids/
 # TypeScript
 dist/
 build/
-lib/
+/lib/
 coverage/
 tsconfig.tsbuildinfo
 

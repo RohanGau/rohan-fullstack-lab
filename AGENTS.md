@@ -68,7 +68,7 @@ Single test: `pnpm --filter node-backend exec vitest run tests/auth.session.test
 ## Quality gates
 
 - Hooks: pre-commit = `check-env-secrets` + `check-agents` + `check-guardrails` + lint-staged Prettier + admin-panel lint when its TS is staged.
-- `pnpm check` enforces: every `uses:` pinned to a commit SHA and every workflow has `permissions:`; every `apps/*` folder has a TRACKER row and a Layout line; every `active` app is in a pull-request workflow's `paths:`; no code reads `ADMIN_TOKEN`; every skill is listed below; relative Markdown links resolve; HANDOFF stays under 60 lines.
+- `pnpm check` enforces: every `uses:` pinned to a commit SHA and every workflow has `permissions:`; every `apps/*` folder has a TRACKER row and a Layout line; every `active` app is in a pull-request workflow's `paths:`; no code reads `ADMIN_TOKEN`; no source file under `apps/*/src` or `packages/*/src` is git-ignored; every skill is listed below; relative Markdown links resolve; HANDOFF stays under 60 lines.
 - API: `tests/routes.guards.test.ts` fails if a POST/PUT/PATCH/DELETE route has no `requirePermission`/`requireAuth`/`requireCaptcha` guard and is not on its public list. Lint runs with `--max-warnings 74` (a ratchet): lower it when you remove warnings, never raise it.
 - CI: `ci-gate` is the only required check on `main`; it waits for every other check on the PR ([ADR-0004](docs/adr/0004-branch-protection-with-one-ci-gate-check.md)). A job named `... (Advisory)` never blocks. A new workflow is covered automatically.
 - New app: add a row to [docs/TRACKER.md](docs/TRACKER.md), a line to Layout above, and its path to a pull-request workflow (or extend `api.yml`); `pnpm check` tells you what is missing.
