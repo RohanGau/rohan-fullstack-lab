@@ -4,7 +4,7 @@
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
-import { buildTestApp } from './helpers/app';
+import { serveTestApp } from './helpers/app';
 import { clearTestDb, startTestDb, stopTestDb } from './helpers/db';
 import Operator from '../src/models/Operator';
 import { bootstrapAccessControl } from '../src/services/accessControlBootstrap';
@@ -14,7 +14,7 @@ vi.mock('../src/services/googleIdToken', () => ({ verifyGoogleIdToken: vi.fn() }
 const fakeVerify = vi.mocked(verifyGoogleIdToken);
 
 const SUPER_ADMIN_EMAIL = process.env.SUPER_ADMIN_EMAIL as string;
-const app = buildTestApp();
+const app = serveTestApp();
 
 async function getNonce(): Promise<string> {
   const res = await request(app).post('/api/v1/auth/google/nonce');

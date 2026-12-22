@@ -1,5 +1,5 @@
 # ---------- Base deps (install only what's needed) ----------
-FROM node:20-alpine AS base
+FROM node:24-alpine AS base
 WORKDIR /app
 ENV PNPM_HOME=/usr/local/share/pnpm
 ENV PATH=$PNPM_HOME:$PATH
@@ -30,7 +30,7 @@ COPY apps/api/ apps/api/
 RUN pnpm -F node-backend build
 
 # ---------- Runtime (small, production) ----------
-FROM node:20-alpine AS runtime
+FROM node:24-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PNPM_HOME=/usr/local/share/pnpm

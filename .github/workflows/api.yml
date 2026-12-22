@@ -1,7 +1,8 @@
 name: API and services CI
 
 # Quality gate for the API, MCP server, email worker and edge router, which had no CI before
-# (ADR-0004). No deploy here: the API ships to Fly.io with `pnpm api:deploy:stage|prod`.
+# (ADR-0004). No deploy here: the API ships to Fly.io with `pnpm api:deploy:stage|prod`, which builds
+# apps/api/Dockerfile; the docker job builds the same image so a broken image never reaches a deploy.
 # ci-gate.yml waits on these jobs for every pull request. Tasks run through Turborepo (turbo.json):
 # shared packages build first, and unchanged packages replay from the cached .turbo/cache.
 
@@ -15,6 +16,10 @@ on:
       - 'apps/edge-router/**'
       - 'packages/**'
       - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'package.json'
+      - '.nvmrc'
+      - '.dockerignore'
       - '.github/workflows/api.yml'
   push:
     branches: [main, develop]
@@ -25,6 +30,10 @@ on:
       - 'apps/edge-router/**'
       - 'packages/**'
       - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'package.json'
+      - '.nvmrc'
+      - '.dockerignore'
       - '.github/workflows/api.yml'
   workflow_dispatch:
 
@@ -53,8 +62,8 @@ jobs:
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          # Matches the runtime image in apps/api/Dockerfile.
-          node-version: 20
+          # .nvmrc matches the runtime image in apps/api/Dockerfile.
+          node-version-file: .nvmrc
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
@@ -87,7 +96,7 @@ jobs:
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
@@ -105,3 +114,41 @@ jobs:
       - name: Prune turbo cache entries older than 7 days
         if: always()
         run: find .turbo/cache -type f -mtime +7 -delete 2>/dev/null || true
+
+  docker:
+    name: API Docker image build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build apps/api/Dockerfile
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          tags: node-backend:ci
+          load: true
+          push: false
+          cache-from: type=gha,scope=api-image
+          cache-to: type=gha,scope=api-image,mode=max
+
+      # Loads the whole module graph from the production-only install without starting the server
+      # or connecting to anything: catches a runtime import that lives in devDependencies.
+      - name: Smoke-test the production install
+        run: |
+          docker run --rm -e NODE_ENV=development \
+            -e CLOUDFLARE_R2_ACCOUNT_ID=ci -e CLOUDFLARE_R2_ACCESS_KEY_ID=ci \
+            -e CLOUDFLARE_R2_SECRET_ACCESS_KEY=ci -e CLOUDFLARE_R2_BUCKET_NAME=ci \
+            node-backend:ci node -e "
+              Promise.all([import('./dist/app.js'), import('./dist/server.js')])
+                .then(([a, s]) => {
+                  const ok = typeof (a.createApp ?? a.default?.createApp) === 'function'
+                    && typeof (s.startHttpServer ?? s.default?.startHttpServer) === 'function';
+                  console.log('module graph ok:', ok);
+                  process.exit(ok ? 0 : 1);
+                })
+                .catch((e) => { console.error(e); process.exit(1); });
+            "

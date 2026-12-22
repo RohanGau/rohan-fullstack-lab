@@ -7,6 +7,7 @@ on:
       - 'apps/admin-panel/**'
       - 'packages/**'
       - 'pnpm-lock.yaml'
+      - '.nvmrc'
       - '.github/workflows/admin-panel.yml'
   push:
     branches: [main, develop]
@@ -14,6 +15,7 @@ on:
       - 'apps/admin-panel/**'
       - 'packages/**'
       - 'pnpm-lock.yaml'
+      - '.nvmrc'
       - '.github/workflows/admin-panel.yml'
   workflow_dispatch:
     inputs:
@@ -55,7 +57,7 @@ jobs:
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
@@ -117,7 +119,7 @@ jobs:
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile

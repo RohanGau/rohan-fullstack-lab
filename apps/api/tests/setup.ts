@@ -3,7 +3,14 @@
  * This file runs before each test file
  */
 
+import http from 'node:http';
 import { beforeAll, afterAll, vi } from 'vitest';
+
+// Each test file serves the app on its own ephemeral port (serveTestApp). Since Node 19 the global
+// agent keeps sockets alive, so a request to a port number reused by a later file could ride an
+// idle socket into a closed server ("socket hang up") or an earlier file's app. Fresh
+// connections only.
+http.globalAgent = new http.Agent({ keepAlive: false });
 
 // Set test environment variables
 process.env.NODE_ENV = 'test';
