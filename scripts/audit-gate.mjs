@@ -26,13 +26,20 @@ try {
 } catch (err) {
   raw = err.stdout; // pnpm audit exits non-zero whenever it finds anything
 }
-let advisories;
+// Fail closed: a registry or network error must never read as "no advisories".
+let parsed;
 try {
-  advisories = Object.values(JSON.parse(raw).advisories ?? {});
+  parsed = JSON.parse(raw);
 } catch {
   console.error(`audit-gate: could not parse \`pnpm ${auditArgs.join(' ')}\` output`);
   process.exit(2);
 }
+if (parsed?.error || typeof parsed?.advisories !== 'object' || parsed.advisories === null) {
+  const reason = parsed?.error?.message ?? parsed?.error?.code ?? 'no advisories object in output';
+  console.error(`audit-gate: \`pnpm ${auditArgs.join(' ')}\` did not return an audit: ${reason}`);
+  process.exit(2);
+}
+const advisories = Object.values(parsed.advisories);
 
 const rows = advisories
   .map((a) => {
