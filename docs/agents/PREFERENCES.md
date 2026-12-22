@@ -1,0 +1,24 @@
+# Standing answers
+
+Answers to questions already asked. Agents: check here before asking; add a line whenever the user answers a new one.
+
+## People and places
+
+- Owner: Rohan Kumar, GitHub `RohanGau`, domain `rohangautam.dev`. Sibling repos side by side in `~/work`: js-fundamentals, data-structure-and-algorithm, frontend-architecture-lab.
+
+## Toolchain
+
+- pnpm 10.14.0 (`packageManager`). Node 20.19+ locally (README); API runtime image node 20; admin-panel CI node 24.
+- Tests: Vitest (API, admin-panel, web, edge-router), Playwright for web e2e. Formatting: Prettier with `.prettierrc` only.
+
+## Ways of working
+
+- Work on a feature branch off `develop`; PR into `develop`; `main` only through a PR with green `ci-gate`.
+- Agents commit or push only when asked. Conventional commit messages.
+- Deploys (Fly.io, Cloudflare) only when the user asks in the session.
+- Do not skip or delete failing tests to make gates green.
+
+## Security
+
+- 2026-12-22: `ADMIN_TOKEN` is removed entirely, not kept behind a flag. Operators sign in with Google only ([ADR-0001](../adr/0001-operators-google-only-no-static-admin-token.md)).
+- Secrets live in Bitwarden and the hosts ([docs/SECRETS.md](../SECRETS.md)); agents never read or print `.env` values.

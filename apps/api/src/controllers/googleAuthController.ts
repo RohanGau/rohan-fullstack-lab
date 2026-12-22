@@ -46,7 +46,7 @@ export async function signInWithGoogle(req: Request, res: Response): Promise<voi
     (await Operator.findOneAndUpdate(
       { email: identity.email.toLowerCase(), googleSub: { $exists: false }, active: true },
       { $set: { googleSub: identity.sub } },
-      { new: true }
+      { returnDocument: 'after' }
     ));
   if (!operator) {
     logger.warn(

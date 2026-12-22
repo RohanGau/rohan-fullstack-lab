@@ -203,19 +203,6 @@ function verifyRefreshToken(refreshToken: string): RefreshTokenClaims {
   return decoded;
 }
 
-export function isLegacyAdminToken(token: string): boolean {
-  return Boolean(process.env.ADMIN_TOKEN) && token === process.env.ADMIN_TOKEN;
-}
-
-export function getLegacyAdminUser(): AuthUser {
-  return {
-    id: 'legacy-admin',
-    role: 'admin',
-    username: 'legacy-admin',
-    email: process.env.ADMIN_EMAIL || 'admin@local',
-  };
-}
-
 export function verifyAccessToken(token: string): AuthUser {
   ensureSecretsConfigured();
   const decoded = jwt.verify(token, getAccessSecret(), {

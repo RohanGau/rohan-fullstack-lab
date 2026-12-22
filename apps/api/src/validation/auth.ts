@@ -6,10 +6,6 @@ export const authLoginSchema = Joi.object({
   password: Joi.string().min(6).required(),
 }).or('username', 'email');
 
-export const authTokenExchangeSchema = Joi.object({
-  token: Joi.string().trim().min(10),
-});
-
 export const authRefreshSchema = Joi.object({
   refreshToken: Joi.string().trim().min(20).required(),
 });

@@ -228,7 +228,11 @@ async function executeUpdateDraft(rawInput: unknown) {
     }
   }
 
-  const updated = await Blog.findByIdAndUpdate(input.id, { $set: updatePayload }, { new: true });
+  const updated = await Blog.findByIdAndUpdate(
+    input.id,
+    { $set: updatePayload },
+    { returnDocument: 'after' }
+  );
   if (!updated) throw new Error('Blog not found after update');
 
   return toPublicBlogShape(updated.toJSON());
@@ -261,7 +265,7 @@ async function executePublishBlog(rawInput: unknown) {
         publishedAt: input.publishedAt ? new Date(input.publishedAt) : new Date(),
       },
     },
-    { new: true }
+    { returnDocument: 'after' }
   );
 
   if (!updated) throw new Error('Blog not found');

@@ -27,11 +27,10 @@ function normalizeBaseUrl(baseUrl: string): string {
 }
 
 function resolveApiToken(): string {
-  const token =
-    process.env.MCP_API_BEARER_TOKEN || process.env.MCP_API_TOKEN || process.env.ADMIN_TOKEN;
+  const token = process.env.MCP_API_BEARER_TOKEN || process.env.MCP_API_TOKEN;
   if (!token?.trim()) {
     throw new Error(
-      'Missing MCP API token. Set MCP_API_BEARER_TOKEN (or MCP_API_TOKEN), or ensure ADMIN_TOKEN is available for local legacy auth.'
+      'Missing MCP API token. Set MCP_API_BEARER_TOKEN (or MCP_API_TOKEN) to an Operator access token.'
     );
   }
   return token.trim();

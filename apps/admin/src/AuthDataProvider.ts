@@ -1,4 +1,3 @@
-export const ADMIN_TOKEN_KEY = 'admin_token'; // legacy fallback
 export const ACCESS_TOKEN_KEY = 'admin_access_token';
 export const REFRESH_TOKEN_KEY = 'admin_refresh_token';
 
@@ -7,7 +6,7 @@ function getApiUrl(): string {
 }
 
 export function getStoredAccessToken(): string | null {
-  return localStorage.getItem(ACCESS_TOKEN_KEY) || localStorage.getItem(ADMIN_TOKEN_KEY);
+  return localStorage.getItem(ACCESS_TOKEN_KEY);
 }
 
 export function getStoredRefreshToken(): string | null {
@@ -17,13 +16,11 @@ export function getStoredRefreshToken(): string | null {
 export function clearStoredAuth(): void {
   localStorage.removeItem(ACCESS_TOKEN_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);
-  localStorage.removeItem(ADMIN_TOKEN_KEY);
 }
 
 function storeJwtTokens(accessToken: string, refreshToken: string): void {
   localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
   localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
-  localStorage.removeItem(ADMIN_TOKEN_KEY);
 }
 
 export async function refreshAccessToken(apiUrl = getApiUrl()): Promise<string | null> {
@@ -57,36 +54,10 @@ export async function refreshAccessToken(apiUrl = getApiUrl()): Promise<string |
 }
 
 const authProvider = {
-  login: async ({ token }: { token: string }) => {
-    if (!token) return Promise.reject('No token provided');
-
-    const apiUrl = getApiUrl();
-
-    try {
-      const response = await fetch(`${apiUrl}/api/v1/auth/token`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ token }),
-      });
-
-      if (response.ok) {
-        const payload = await response.json();
-        if (payload?.accessToken && payload?.refreshToken) {
-          storeJwtTokens(payload.accessToken, payload.refreshToken);
-          return Promise.resolve();
-        }
-      }
-    } catch {
-      // Fall through to legacy token mode
-    }
-
-    // Backward compatibility path while older API versions are still in use
-    localStorage.setItem(ADMIN_TOKEN_KEY, token);
-    return Promise.resolve();
-  },
+  // The static admin token and its /auth/token exchange are retired (ADR-0001).
+  // Operators sign in with Google through apps/admin-panel.
+  login: () =>
+    Promise.reject(new Error('Legacy admin login is retired. Use the admin panel at /admin.')),
   logout: () => {
     clearStoredAuth();
     return Promise.resolve();

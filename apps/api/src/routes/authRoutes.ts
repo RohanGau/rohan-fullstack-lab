@@ -1,6 +1,5 @@
 import express from 'express';
 import {
-  exchangeLegacyToken,
   getCurrentSession,
   loginWithCredentials,
   logoutSession,
@@ -8,7 +7,6 @@ import {
   validateAuthLogin,
   validateAuthLogout,
   validateAuthRefresh,
-  validateAuthTokenExchange,
 } from '../controllers/authController';
 import { createGoogleNonce, signInWithGoogle } from '../controllers/googleAuthController';
 import { requireAuth } from '../middleware/requireAuth';
@@ -19,9 +17,6 @@ import {
 } from '../middleware/authRateLimit';
 
 const router = express.Router();
-
-// Exchange legacy admin token -> JWT access/refresh pair
-router.post('/token', validateAuthTokenExchange, exchangeLegacyToken);
 
 // Username/email + password login
 // SECURITY: Dual-layer rate limiting to prevent brute-force attacks

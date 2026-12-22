@@ -1,17 +1,24 @@
 name: Web CI & Deploy (Cloudflare Pages)
 
+# quality: one Turborepo run (turbo.json) builds shared packages, then headers, lint, typecheck,
+# tests and the Next.js build; results are cached in .turbo/cache. e2e restores that cache, so its
+# `next build` is a cache hit (same inputs and NEXT_PUBLIC_* values) instead of a second build.
+# build-and-deploy builds again on purpose: it uses the real stage/production env values.
+
 on:
   pull_request:
     branches: [main, develop]
     paths:
       - 'apps/web/**'
       - 'packages/**'
+      - 'pnpm-lock.yaml'
       - '.github/workflows/web-cloudflare.yml'
   push:
     branches: [main, develop]
     paths:
       - 'apps/web/**'
       - 'packages/**'
+      - 'pnpm-lock.yaml'
       - '.github/workflows/web-cloudflare.yml'
   workflow_dispatch: {}
 
@@ -21,6 +28,9 @@ concurrency:
 
 permissions:
   contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
 
 jobs:
   quality:
@@ -33,16 +43,16 @@ jobs:
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 10.14.0
           run_install: false
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
           cache: pnpm
@@ -50,23 +60,19 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build shared packages
-        run: pnpm build:packages
+      - name: Turbo cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-web-quality-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-web-quality-
 
-      - name: Check security headers sync
-        run: pnpm --filter web check:headers
+      - name: Headers, lint, typecheck, unit tests, Next.js build
+        run: pnpm turbo run check:headers lint typecheck test build --filter=web
 
-      - name: Lint
-        run: pnpm --filter web lint
-
-      - name: Typecheck
-        run: pnpm --filter web typecheck
-
-      - name: Unit & component tests
-        run: pnpm --filter web test
-
-      - name: Build Next.js app
-        run: pnpm --filter web build
+      - name: Prune turbo cache entries older than 7 days
+        if: always()
+        run: find .turbo/cache -type f -mtime +7 -delete 2>/dev/null || true
 
   e2e:
     name: Playwright E2E, Axe & Lighthouse (Advisory)
@@ -80,16 +86,16 @@ jobs:
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 10.14.0
           run_install: false
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
           cache: pnpm
@@ -97,21 +103,40 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build shared packages
-        run: pnpm build:packages
+      - name: Restore the quality job's turbo cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-web-quality-${{ github.sha }}
 
-      - name: Build Next.js app
-        run: pnpm --filter web build
+      - name: Next.js build (cache hit from quality)
+        run: pnpm turbo run build --filter=web
+
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(pnpm --filter web exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
 
       - name: Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: pnpm --filter web exec playwright install --with-deps chromium
+
+      - name: Install Playwright system dependencies (browser cached)
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: pnpm --filter web exec playwright install-deps chromium
 
       - name: Run Playwright E2E & Axe accessibility checks
         run: pnpm --filter web test:e2e
         continue-on-error: true
 
       - name: Run Lighthouse CI quality & CWV budgets
-        uses: treosh/lighthouse-ci-action@v12
+        uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # v12
         continue-on-error: true
         with:
           configPath: apps/web/lighthouserc.json
@@ -130,7 +155,7 @@ jobs:
       # SETUP
       # ─────────────────────────────────────────────────────────────
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Determine environment
         id: env
@@ -151,37 +176,22 @@ jobs:
           echo "📁 Using: apps/web/${{ steps.env.outputs.ENV_FILE }}"
           echo "🌿 Branch: ${{ steps.env.outputs.BRANCH || 'production' }}"
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 10.14.0
           run_install: false
 
-      - name: Get pnpm store path
-        id: pnpm-cache
-        run: echo "STORE_PATH=$(pnpm store path)" >> $GITHUB_OUTPUT
-
-      - name: Cache pnpm store
-        uses: actions/cache@v4
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: ${{ runner.os }}-pnpm-
+          node-version: 24
+          cache: pnpm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # ─────────────────────────────────────────────────────────────
-      # SECURITY
-      # ─────────────────────────────────────────────────────────────
-      - name: Security audit
-        run: pnpm audit --audit-level high
-        continue-on-error: true # Don't fail deployment on audit warnings
+      # Dependency advisories are gated on pull requests by security-audit.yml (scripts/audit-gate.mjs).
 
       # ─────────────────────────────────────────────────────────────
       # BUILD

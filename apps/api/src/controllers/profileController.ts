@@ -31,12 +31,11 @@ export const createProfile = async (req: Request, res: Response) => {
     const profile = new Profile(req.validatedBody);
     const saved = await profile.save();
     await cache.bumpVersionNS(NS);
-    const savedObj = saved.toObject();
+    const { _id, ...savedRest } = saved.toObject();
     const result = {
-      id: savedObj._id?.toString(),
-      ...savedObj,
+      id: _id?.toString(),
+      ...savedRest,
     };
-    delete result._id;
     res.status(201).json({ data: result });
   } catch (err: any) {
     if (err.code === 11000 && err.keyPattern?.email) {
@@ -99,7 +98,7 @@ export const updateProfile = async (req: Request, res: Response) => {
       });
     }
 
-    const updated = await Profile.findByIdAndUpdate(id, filteredBody, { new: true });
+    const updated = await Profile.findByIdAndUpdate(id, filteredBody, { returnDocument: 'after' });
 
     if (!updated) {
       logger.warn({ id }, 'Profile not found');
@@ -108,9 +107,8 @@ export const updateProfile = async (req: Request, res: Response) => {
 
     await cache.bumpVersionNS(NS);
 
-    const updatedObj = updated.toObject();
-    updatedObj.id = updatedObj._id;
-    delete updatedObj._id;
+    const { _id, ...updatedRest } = updated.toObject();
+    const updatedObj = { ...updatedRest, id: _id };
 
     res.status(200).json(updatedObj);
   } catch (err: any) {

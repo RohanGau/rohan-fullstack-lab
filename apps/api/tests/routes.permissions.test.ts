@@ -30,7 +30,7 @@ afterAll(async () => {
 });
 
 describe('Content & Inbox route permissions', () => {
-  it('refuses unauthenticated requests with 401 and static ADMIN_TOKEN with 403', async () => {
+  it('refuses unauthenticated requests and the retired static ADMIN_TOKEN with 401', async () => {
     const legacy = bearer(process.env.ADMIN_TOKEN as string);
 
     expect((await request(app).post(`${API}/blogs`).send({})).status).toBe(401);
@@ -38,10 +38,32 @@ describe('Content & Inbox route permissions', () => {
     expect((await request(app).get(`${API}/slots`)).status).toBe(401);
     expect((await request(app).get('/health/sentry-test')).status).toBe(401);
 
-    expect((await request(app).post(`${API}/blogs`).set(legacy).send({})).status).toBe(403);
-    expect((await request(app).get(`${API}/contact`).set(legacy)).status).toBe(403);
-    expect((await request(app).get(`${API}/slots`).set(legacy)).status).toBe(403);
-    expect((await request(app).get('/health/sentry-test').set(legacy)).status).toBe(403);
+    expect((await request(app).post(`${API}/blogs`).set(legacy).send({})).status).toBe(401);
+    expect((await request(app).get(`${API}/contact`).set(legacy)).status).toBe(401);
+    expect((await request(app).get(`${API}/slots`).set(legacy)).status).toBe(401);
+    expect((await request(app).get('/health/sentry-test').set(legacy)).status).toBe(401);
+  });
+
+  it('ignores ENABLE_LEGACY_ADMIN_TOKEN: the static token never authenticates', async () => {
+    const previous = process.env.ENABLE_LEGACY_ADMIN_TOKEN;
+    process.env.ENABLE_LEGACY_ADMIN_TOKEN = 'true';
+    try {
+      const legacy = bearer(process.env.ADMIN_TOKEN as string);
+      expect((await request(app).get(`${API}/auth/me`).set(legacy)).status).toBe(401);
+    } finally {
+      if (previous === undefined) delete process.env.ENABLE_LEGACY_ADMIN_TOKEN;
+      else process.env.ENABLE_LEGACY_ADMIN_TOKEN = previous;
+    }
+  });
+
+  it('no longer exposes the static-token exchange endpoint', async () => {
+    const res = await request(app)
+      .post(`${API}/auth/token`)
+      .set(bearer(process.env.ADMIN_TOKEN as string))
+      .send({ token: process.env.ADMIN_TOKEN });
+
+    expect(res.status).toBe(404);
+    expect(res.body.accessToken).toBeUndefined();
   });
 
   it('enforces blog, project, profile, and upload permissions per role', async () => {

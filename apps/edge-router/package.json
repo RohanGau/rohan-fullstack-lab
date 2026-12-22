@@ -6,7 +6,7 @@
     "dev": "wrangler dev",
     "deploy:stage": "wrangler deploy --env stage",
     "deploy:prod": "wrangler deploy",
-    "check": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "devDependencies": {

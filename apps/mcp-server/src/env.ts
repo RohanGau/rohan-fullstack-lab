@@ -16,7 +16,7 @@ export function loadMcpEnv(): void {
 
   // Priority (first value wins because override=false):
   // 1) MCP-local overrides
-  // 2) API app env (for local reuse of ADMIN_TOKEN/JWT values)
+  // 2) API app env (shared local values such as API base URL)
   // 3) repo root env
   loadIfExists(path.join(appDir, '.env.local'));
   loadIfExists(path.join(appDir, '.env'));

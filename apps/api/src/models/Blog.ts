@@ -65,7 +65,7 @@ const BlogSchema = new Schema<IBlogDb>(
 BlogSchema.index({ title: 'text', content: 'text', tags: 'text' });
 BlogSchema.index({ isFeatured: 1, publishedAt: -1 });
 
-BlogSchema.pre('validate', function (next) {
+BlogSchema.pre('validate', function () {
   const doc = this as any;
   if (!doc.slug && doc.title) {
     doc.slug = String(doc.title)
@@ -78,7 +78,6 @@ BlogSchema.pre('validate', function (next) {
   if (doc.isModified('status') && doc.status === 'published' && !doc.publishedAt) {
     doc.publishedAt = new Date();
   }
-  next();
 });
 
 export default model<IBlogDb>('Blog', BlogSchema);

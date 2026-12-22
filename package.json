@@ -4,8 +4,13 @@
   "description": "Full-stack portfolio monorepo with Next.js, Express, and React Admin",
   "main": "index.js",
   "scripts": {
+    "------------ GUARDRAILS ------------": "",
+    "check": "node scripts/check-env-secrets.mjs && node scripts/check-agents.mjs && node scripts/check-guardrails.mjs",
+    "check:audit": "node scripts/audit-gate.mjs",
+    "check:agents": "node scripts/check-agents.mjs",
+    "check:guardrails": "node scripts/check-guardrails.mjs",
     "------------ BUILD ------------": "",
-    "build:packages": "pnpm --filter \"./packages/*\" run build",
+    "build:packages": "turbo run build --filter=./packages/*",
     "build:types": "pnpm --filter @fullstack-lab/types... build",
     "build:api": "pnpm --filter node-backend... build",
     "build:web": "pnpm --filter web... build",
@@ -55,10 +60,13 @@
     "web:stage": "pnpm web:build:stage && pnpm web:deploy:stage",
     "web:prod": "pnpm web:build:prod && pnpm web:deploy:prod",
     "------------ QUALITY ------------": "",
-    "lint": "pnpm -r lint",
+    "verify": "turbo run format:check check:headers lint typecheck test --filter=!admin",
+    "verify:changed": "turbo run format:check check:headers lint typecheck test --filter=...[origin/develop] --filter=!admin",
+    "lint": "turbo run lint --filter=!admin",
+    "typecheck": "turbo run typecheck --filter=!admin",
     "format": "pnpm -r format",
-    "test": "pnpm build:packages && pnpm -r test",
-    "test:api": "pnpm build:packages && pnpm --filter node-backend test",
+    "test": "turbo run test --filter=!admin",
+    "test:api": "turbo run test --filter=node-backend",
     "prepare": "husky"
   },
   "pnpm": {
@@ -88,6 +96,7 @@
     "husky": "^9.1.7",
     "lint-staged": "^15.5.1",
     "prettier": "^3.6.2",
+    "turbo": "^2.11.17",
     "wrangler": "^4.28.1"
   }
 }

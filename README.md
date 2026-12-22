@@ -175,7 +175,7 @@ The repo is set up to be worked on with coding agents. Skills live in [`.claude/
 | `apps/worker-email` | `pnpm worker:email:deploy` (secrets via `wrangler secret put`)                                                                                                                                  |
 | `apps/edge-router`  | `pnpm edge-router:deploy:stage`, `pnpm edge-router:deploy:prod`                                                                                                                                 |
 
-Also scheduled: `security-audit.yml` (weekly dependency audit) and `flyio-keep-alive.yml` (keeps the Fly.io API warm).
+Also: `security-audit.yml` blocks PRs that add a critical advisory to a production dependency (`node scripts/audit-gate.mjs`) and posts a full weekly report. `repo-checks.yml` runs `pnpm check` on every PR.
 
 ---
 
@@ -186,7 +186,7 @@ Also scheduled: `security-audit.yml` (weekly dependency audit) and `flyio-keep-a
   - [0002](docs/adr/0002-multi-repo-verticals-composed-at-the-edge.md) Multi-repo verticals composed at the Cloudflare edge
   - [0003](docs/adr/0003-move-web-off-next-on-pages.md) Move `apps/web` off next-on-pages _(proposed)_
   - [0004](docs/adr/0004-branch-protection-with-one-ci-gate-check.md) Protect `main` with a PR and one `ci-gate` check
-- [`CLAUDE.md`](CLAUDE.md) — engineering conventions for humans and coding agents.
+- [`AGENTS.md`](AGENTS.md) — engineering conventions and guardrails for coding agents (`CLAUDE.md` imports it); session memory in [`docs/agents/`](docs/agents/).
 - [`docs/CLAUDE_SKILLS_GUIDE.md`](docs/CLAUDE_SKILLS_GUIDE.md) — agent skills playbook and lifecycle.
 - [`docs/IMPLEMENTATION_CONTEXT.md`](docs/IMPLEMENTATION_CONTEXT.md) — Feb 2026 snapshot: security, observability, SEO, analytics and MCP work done, plus known issues.
 - [`docs/WEB_PORTAL_AUDIT_2026.md`](docs/WEB_PORTAL_AUDIT_2026.md) — `apps/web` audit and remediation backlog.
@@ -196,7 +196,7 @@ Also scheduled: `security-audit.yml` (weekly dependency audit) and `flyio-keep-a
 
 ## Known in-flight work
 
-- **Admin panel migration:** `apps/admin` and the legacy `ADMIN_TOKEN` path (`ENABLE_LEGACY_ADMIN_TOKEN`) remain until the cutover in ADR-0001 removes them together.
+- **Admin panel migration:** the static `ADMIN_TOKEN` path and its `/api/v1/auth/token` exchange are removed (ADR-0001), so the legacy `apps/admin` can no longer sign in. It stays in the tree, and its Docker workflow is manual-only, until the app is deleted.
 - **Edge router cutover:** `/admin*` is still served by a Worker configured in the Cloudflare dashboard until `apps/edge-router` is deployed.
-- **MCP and agents:** `apps/mcp-server` authenticates with a bearer token, but ADR-0001 removed the static admin token, so its API calls fail until a service credential exists. The `/assistant` web UI, remote MCP transport and a dedicated MCP audit model are not built yet (see [`MCP_ROADMAP.md`](MCP_ROADMAP.md)).
+- **MCP and agents:** `apps/mcp-server` authenticates only with `MCP_API_BEARER_TOKEN` (an Operator access token); there is no static-token fallback. A long-lived service credential is not designed yet. The `/assistant` web UI, remote MCP transport and a dedicated MCP audit model are not built yet (see [`MCP_ROADMAP.md`](MCP_ROADMAP.md)).
 - **next-on-pages is archived:** `apps/web` will move to `@opennextjs/cloudflare` on Workers (ADR-0003).

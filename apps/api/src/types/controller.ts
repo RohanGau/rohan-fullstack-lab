@@ -1,6 +1,6 @@
-import type { Model, FilterQuery, Document } from 'mongoose';
+import type { Model, QueryFilter, HydratedDocument } from 'mongoose';
 
-export type BuildQuery<T> = (raw: Record<string, any>) => FilterQuery<T>;
+export type BuildQuery<T> = (raw: Record<string, any>) => QueryFilter<T>;
 type Transform<T> = (doc: any) => any;
 
 export type ListOptions<T> = {
@@ -25,7 +25,7 @@ export type WriteOptions<T> = {
   model: Model<T>;
   allowedFields?: string[];
   normalize: (body: any) => any;
-  afterCreate?: (doc: Document<unknown, {}, T> & T) => Promise<void>;
-  afterUpdate?: (doc: Document<unknown, {}, T> & T) => Promise<void>;
-  afterDelete?: (doc: Document<unknown, {}, T> & T) => Promise<void>;
+  afterCreate?: (doc: HydratedDocument<T>) => Promise<void>;
+  afterUpdate?: (doc: HydratedDocument<T>) => Promise<void>;
+  afterDelete?: (doc: HydratedDocument<T>) => Promise<void>;
 };

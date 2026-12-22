@@ -14,19 +14,21 @@ export default function LoginPage() {
     try {
       await login({ token });
     } catch {
-      notify('🛑 Invalid admin token.', { type: 'error' });
+      notify('Legacy admin login is retired. Use the admin panel at /admin.', { type: 'error' });
       setLoading(false);
     }
   };
 
   return (
-    <div style={{
-      minHeight: '100vh',
-      background: 'linear-gradient(120deg, #22223b, #4a4e69 90%)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center'
-    }}>
+    <div
+      style={{
+        minHeight: '100vh',
+        background: 'linear-gradient(120deg, #22223b, #4a4e69 90%)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
       <form
         onSubmit={handleSubmit}
         style={{
@@ -34,7 +36,7 @@ export default function LoginPage() {
           padding: 36,
           borderRadius: 16,
           minWidth: 340,
-          boxShadow: '0 6px 36px rgba(0,0,0,0.13), 0 1.5px 6px rgba(0,0,0,0.17)'
+          boxShadow: '0 6px 36px rgba(0,0,0,0.13), 0 1.5px 6px rgba(0,0,0,0.17)',
         }}
       >
         <h2 style={{ margin: 0, marginBottom: 10, textAlign: 'center', color: '#333' }}>
@@ -48,7 +50,7 @@ export default function LoginPage() {
           autoFocus
           required
           value={token}
-          onChange={e => setToken(e.target.value)}
+          onChange={(e) => setToken(e.target.value)}
           placeholder="Admin Token"
           style={{
             width: '100%',
@@ -56,7 +58,7 @@ export default function LoginPage() {
             margin: '18px 0 14px 0',
             borderRadius: 8,
             border: '1.5px solid #999',
-            fontSize: 17
+            fontSize: 17,
           }}
         />
         <button
@@ -72,7 +74,7 @@ export default function LoginPage() {
             fontWeight: 600,
             cursor: loading ? 'not-allowed' : 'pointer',
             letterSpacing: '1px',
-            fontSize: 17
+            fontSize: 17,
           }}
         >
           {loading ? 'Authenticating...' : 'Login'}

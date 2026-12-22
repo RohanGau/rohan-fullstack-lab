@@ -3,6 +3,10 @@
 # Block secret-looking values in tracked env files (docs/SECRETS.md)
 node scripts/check-env-secrets.mjs
 
+# Agent docs and workflow/app guardrails (AGENTS.md "Quality gates"); both run in under a second
+node scripts/check-agents.mjs
+node scripts/check-guardrails.mjs
+
 # Format staged files
 npx lint-staged
 
