@@ -24,10 +24,13 @@ describe('MarkdownRenderer (server-rendered)', () => {
     const jsx = await MarkdownRenderer({
       markdown: '```ts\nconst answer: number = 42;\n```',
     });
-    render(jsx);
+    const { container } = render(jsx);
 
     expect(screen.getByText('ts')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /copy code/i })).toBeInTheDocument();
-    expect(screen.getByText('answer')).toBeInTheDocument();
+    // Token boundaries vary: under load shiki's tokenizeTimeLimit emits the rest of a line as one token.
+    const code = container.querySelector('pre code');
+    expect(code).toHaveTextContent('const answer: number = 42;');
+    expect(code?.querySelectorAll('span[style*="color"]').length).toBeGreaterThan(1);
   });
 });
