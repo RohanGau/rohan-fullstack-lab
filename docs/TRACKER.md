@@ -4,15 +4,14 @@ What exists, its status and how it ships. `scripts/check-agents.local.mjs` check
 
 ## Apps
 
-| App                 | Package        | Status  | CI (blocking through `ci-gate`) | Deploy                                                     |
-| ------------------- | -------------- | ------- | ------------------------------- | ---------------------------------------------------------- |
-| `apps/web`          | `web`          | active  | `web-cloudflare.yml`            | CI: `develop` → stage, `main` → production (Pages)         |
-| `apps/api`          | `node-backend` | active  | `api.yml`                       | Manual: `pnpm api:deploy:stage` / `api:deploy:prod` (Fly)  |
-| `apps/admin-panel`  | `admin-panel`  | active  | `admin-panel.yml`               | CI: `develop` → stage, `main` → production (Pages)         |
-| `apps/edge-router`  | `edge-router`  | active  | `api.yml`                       | Manual: `pnpm --filter edge-router deploy:stage` / `:prod` |
-| `apps/worker-email` | `worker-email` | active  | `api.yml`                       | Manual: `pnpm worker:email:deploy`                         |
-| `apps/mcp-server`   | `mcp-server`   | active  | `api.yml`                       | None (local stdio)                                         |
-| `apps/admin`        | `admin`        | retired | none                            | `docker-build.yml`, manual only; delete with the app       |
+| App                 | Package        | Status | CI (blocking through `ci-gate`) | Deploy                                                     |
+| ------------------- | -------------- | ------ | ------------------------------- | ---------------------------------------------------------- |
+| `apps/web`          | `web`          | active | `web-cloudflare.yml`            | CI: `develop` → stage, `main` → production (Pages)         |
+| `apps/api`          | `node-backend` | active | `api.yml`                       | Manual: `pnpm api:deploy:stage` / `api:deploy:prod` (Fly)  |
+| `apps/admin-panel`  | `admin-panel`  | active | `admin-panel.yml`               | CI: `develop` → stage, `main` → production (Pages)         |
+| `apps/edge-router`  | `edge-router`  | active | `api.yml`                       | Manual: `pnpm --filter edge-router deploy:stage` / `:prod` |
+| `apps/worker-email` | `worker-email` | active | `api.yml`                       | Manual: `pnpm worker:email:deploy`                         |
+| `apps/mcp-server`   | `mcp-server`   | active | `api.yml`                       | None (local stdio)                                         |
 
 Status: `active` (CI required) or `retired` (no new work; scheduled for deletion).
 

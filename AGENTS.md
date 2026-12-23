@@ -28,7 +28,6 @@ apps/
   api/            # package `node-backend`: Express + TypeScript + MongoDB/Mongoose + Redis on Fly.io
                   #   routes/ -> controllers/ -> services/ -> models/, plus middleware/, validation/
   admin-panel/    # current admin UI (Vite), own Pages project, mounted at /admin by the edge router
-  admin/          # RETIRED react-admin app; cannot sign in since ADMIN_TOKEN was removed. Do not extend.
   edge-router/    # Cloudflare Worker mounting Pages projects under paths; src/routes.ts must match wrangler.toml (test enforces) and Caddyfile.local
   worker-email/   # Cloudflare Worker queue consumer sending email via Resend
   mcp-server/     # MCP server (stdio) exposing agent tools over the API
@@ -48,7 +47,7 @@ turbo.json        # Turborepo task graph (build before lint/typecheck/test) and 
 ```bash
 pnpm install --frozen-lockfile
 pnpm check                                # guardrails, no install needed, <1 s: env secrets, agent docs, workflows, app coverage
-pnpm verify                               # every app (not retired admin): format, headers, lint, typecheck, test; cached by Turborepo
+pnpm verify                               # every app: format, headers, lint, typecheck, test; cached by Turborepo
 pnpm verify:changed                       # same, only packages changed since origin/develop and their dependents
 pnpm check:audit                          # fails on a critical advisory in a production dependency (what security-audit.yml runs)
 pnpm build:packages                       # turbo builds packages/*; lint/typecheck/test via turbo build them for you
@@ -67,7 +66,7 @@ Checks per area (run the ones for what you touched before you say "done"; CI run
 | `packages/*`                           | `pnpm verify:changed` (rebuilds the package and checks every app that imports it)                          |
 | docs, skills, workflows, new apps      | `pnpm check`                                                                                               |
 
-Single test: `pnpm --filter node-backend exec vitest run tests/auth.session.test.ts` or `-t "test name"`. `pnpm test` skips the retired `apps/admin`; avoid `pnpm -r test`, which runs its react-scripts suite.
+Single test: `pnpm --filter node-backend exec vitest run tests/auth.session.test.ts` or `-t "test name"`.
 
 ## Quality gates
 
