@@ -5,7 +5,7 @@ ENV PNPM_HOME=/usr/local/share/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 
 # Use pnpm via Corepack
-RUN corepack enable && corepack prepare pnpm@10.14.0 --activate
+RUN corepack enable && corepack prepare pnpm@12.30.1 --activate
 
 # Copy ONLY the files needed to resolve & install deps for the API and types
 # (Do NOT copy the whole repo here)
@@ -36,7 +36,7 @@ ENV NODE_ENV=production
 ENV PNPM_HOME=/usr/local/share/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 
-RUN corepack enable && corepack prepare pnpm@10.14.0 --activate
+RUN corepack enable && corepack prepare pnpm@12.30.1 --activate
 
 # Copy workspace manifests + lockfile for pruned install
 COPY pnpm-workspace.yaml ./

@@ -28,7 +28,6 @@ apps/
   api/            # package `node-backend`: Express + TypeScript + MongoDB/Mongoose + Redis on Fly.io
                   #   routes/ -> controllers/ -> services/ -> models/, plus middleware/, validation/
   admin-panel/    # current admin UI (Vite), own Pages project, mounted at /admin by the edge router
-  admin/          # RETIRED react-admin app; cannot sign in since ADMIN_TOKEN was removed. Do not extend.
   edge-router/    # Cloudflare Worker mounting Pages projects under paths; src/routes.ts must match wrangler.toml (test enforces) and Caddyfile.local
   worker-email/   # Cloudflare Worker queue consumer sending email via Resend
   mcp-server/     # MCP server (stdio) exposing agent tools over the API
@@ -48,7 +47,7 @@ turbo.json        # Turborepo task graph (build before lint/typecheck/test) and 
 ```bash
 pnpm install --frozen-lockfile
 pnpm check                                # guardrails, no install needed, <1 s: env secrets, agent docs, workflows, app coverage
-pnpm verify                               # every app (not retired admin): format, headers, lint, typecheck, test; cached by Turborepo
+pnpm verify                               # every app: format, headers, lint, typecheck, test; cached by Turborepo
 pnpm verify:changed                       # same, only packages changed since origin/develop and their dependents
 pnpm check:audit                          # fails on a critical advisory in a production dependency (what security-audit.yml runs)
 pnpm build:packages                       # turbo builds packages/*; lint/typecheck/test via turbo build them for you
@@ -67,14 +66,14 @@ Checks per area (run the ones for what you touched before you say "done"; CI run
 | `packages/*`                           | `pnpm verify:changed` (rebuilds the package and checks every app that imports it)                          |
 | docs, skills, workflows, new apps      | `pnpm check`                                                                                               |
 
-Single test: `pnpm --filter node-backend exec vitest run tests/auth.session.test.ts` or `-t "test name"`. `pnpm test` skips the retired `apps/admin`; avoid `pnpm -r test`, which runs its react-scripts suite.
+Single test: `pnpm --filter node-backend exec vitest run tests/auth.session.test.ts` or `-t "test name"`.
 
 ## Quality gates
 
 - Hooks: pre-commit = `check-env-secrets` + `check-agents` + `check-guardrails` + lint-staged Prettier + admin-panel lint when its TS is staged.
 - `pnpm check` enforces: every `uses:` pinned to a commit SHA and every workflow has `permissions:`; every `apps/*` folder has a TRACKER row and a Layout line; every `active` app is in a pull-request workflow's `paths:`; no code reads `ADMIN_TOKEN`; no source file under `apps/*/src` or `packages/*/src` is git-ignored; every skill is listed below; relative Markdown links resolve; HANDOFF stays under 60 lines.
 - API: `tests/routes.guards.test.ts` fails if a POST/PUT/PATCH/DELETE route has no `requirePermission`/`requireAuth`/`requireCaptcha` guard and is not on its public list. Lint runs with `--max-warnings 74` (a ratchet): lower it when you remove warnings, never raise it.
-- Dependencies: `security-audit.yml` blocks a PR that leaves a critical advisory in a production dependency of a live app (`scripts/audit-gate.mjs`; advisories reachable only through a `retired` TRACKER app are listed, not blocking) and posts a full report weekly. Fix by upgrading the parent package or a `pnpm.overrides` entry.
+- Dependencies: `security-audit.yml` blocks a PR that leaves a critical advisory in a production dependency of a live app (`scripts/audit-gate.mjs`; advisories reachable only through a `retired` TRACKER app are listed, not blocking) and posts a full report weekly. Fix by upgrading the parent package or an `overrides` entry in `pnpm-workspace.yaml`.
 - Tests: jest-dom matchers are registered on each app's own `expect` (`src/test/setup.ts`) with a local type bridge (`src/test/jest-dom.d.ts`); do not switch back to `import '@testing-library/jest-dom/vitest'`, which binds to whichever `vitest` pnpm hoists.
 - CI: `ci-gate` is the only required check on `main`; it waits for every other check on the PR ([ADR-0004](docs/adr/0004-branch-protection-with-one-ci-gate-check.md)). A job named `... (Advisory)` never blocks. A new workflow is covered automatically.
 - New app: add a row to [docs/TRACKER.md](docs/TRACKER.md), a line to Layout above, and its path to a pull-request workflow (or extend `api.yml`); `pnpm check` tells you what is missing.
