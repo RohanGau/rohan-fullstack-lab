@@ -1,23 +1,23 @@
 # Handoff
 
-_Last updated: 2026-12-23, retired `apps/admin` deleted (branch `chore/delete-legacy-admin`, PR into `develop`)._
+_Last updated: 2026-12-23, pnpm 12 (branch `chore/pnpm-12`, stacked on #77)._
 
 ## Now
 
 - Released to production on 2026-12-22 (#73, #74, #76): Next.js 15.5.31 (critical RCE fix), mongoose 9 / `mongodb` 7.9, vitest 5, Node 24 everywhere (`.nvmrc`, `apps/api/Dockerfile`), static `ADMIN_TOKEN` path removed ([ADR-0001](../adr/0001-operators-google-only-no-static-admin-token.md)). Stage and production API report Node v24 with MongoDB and Redis up. The API deploys by hand (`pnpm api:deploy:stage|prod`); web and admin-panel deploy from CI.
-- Security: `pnpm.overrides` force `proxy-addr` ≥ 2.0.8 and `cross-spawn` ≥ 7.1.2 (critical advisories reached the production API through Express, the MCP SDK and `glob`; the audit gate had waived them because it attributed them to `apps/admin` only). Drop the overrides once parents resolve fixed versions on their own.
+- Security: `overrides` in `pnpm-workspace.yaml` force `proxy-addr` ≥ 2.0.8 and `cross-spawn` ≥ 7.1.2 (critical advisories reached the production API through Express, the MCP SDK and `glob`; the audit gate had waived them because it attributed them to `apps/admin` only). Drop the overrides once parents resolve fixed versions on their own.
+- pnpm 12.30.1 (`packageManager` is the only version source; CI's `pnpm/action-setup` and the API image read it). Settings live in `pnpm-workspace.yaml`: `overrides`, `allowBuilds` (every dependency build script is denied; pnpm 10 skipped them silently) and `skills.dirs: []`. pnpm 11+ defaults apply: 1-day `minimumReleaseAge`, `strictDepBuilds`, `blockExoticSubdeps`.
 - Deleted the retired react-admin app `apps/admin` and its manual `docker-build.yml`; `pnpm verify`, `lint`, `typecheck` and `test` no longer need `--filter=!admin`, and `pnpm build` builds `admin-panel`.
 - CI: Turborepo cache, critical-only audit gate for live apps (`scripts/audit-gate.mjs`, fails closed), `api.yml` builds and smoke-tests the API Docker image, `ci-gate` is the only required check ([ADR-0004](../adr/0004-branch-protection-with-one-ci-gate-check.md)). API tests serve each file's app on 127.0.0.1 (`serveTestApp`); keep-alive is off in tests.
 - Guardrails: `pnpm check` (pre-commit and `repo-checks.yml`) runs `check-env-secrets`, `check-agents` and `check-guardrails` (SHA pins, `permissions:`, every active app documented and covered by a PR workflow, no `ADMIN_TOKEN` reads, no git-ignored sources). API lint ratchet `--max-warnings 74`.
 
 ## Next
 
-1. pnpm 10.14 → 12: overrides move to `pnpm-workspace.yaml`, explicit `allowBuilds`, `skills.dirs: []`; pnpm 12's audit also finds critical `proxy-addr` / `cross-spawn` advisories that reach the production API.
-2. Web: `@cloudflare/next-on-pages` → `@opennextjs/cloudflare`, then Next 16, then ESLint 10.
-3. Password login `POST /api/v1/auth/login` still exists, although ADR-0001 says Operators are Google-only. Decide: remove it or amend the ADR.
-4. `apps/mcp-server` loads `apps/api/.env`, so it sees the API signing secrets. Give it its own env file.
-5. Guardrails phases 2 to 4: scaffolds for new apps and packages, context hygiene, agent permissions and a doctor script.
-6. Lower the API lint ratchet as `any` warnings are fixed (74 now).
+1. Web: `@cloudflare/next-on-pages` → `@opennextjs/cloudflare`, then Next 16, then ESLint 10.
+2. Password login `POST /api/v1/auth/login` still exists, although ADR-0001 says Operators are Google-only. Decide: remove it or amend the ADR.
+3. `apps/mcp-server` loads `apps/api/.env`, so it sees the API signing secrets. Give it its own env file.
+4. Guardrails phases 2 to 4: scaffolds for new apps and packages, context hygiene, agent permissions and a doctor script.
+5. Lower the API lint ratchet as `any` warnings are fixed (74 now).
 
 ## Waiting on the user
 
