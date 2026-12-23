@@ -14,9 +14,8 @@
     "build:types": "pnpm --filter @fullstack-lab/types... build",
     "build:api": "pnpm --filter node-backend... build",
     "build:web": "pnpm --filter web... build",
-    "build:admin": "pnpm --filter admin... build",
     "build:admin-panel": "pnpm --filter admin-panel... build",
-    "build": "pnpm build:packages && pnpm build:api && pnpm build:web & pnpm build:admin & wait",
+    "build": "pnpm build:packages && pnpm build:api && pnpm build:web & pnpm build:admin-panel & wait",
     "------------ API DEPLOY ------------": "",
     "api:dev": "pnpm build:packages && pnpm --filter node-backend dev",
     "api:deploy:stage": "fly deploy --config ./apps/api/fly.stage.toml --dockerfile ./apps/api/Dockerfile --remote-only",
@@ -60,19 +59,21 @@
     "web:stage": "pnpm web:build:stage && pnpm web:deploy:stage",
     "web:prod": "pnpm web:build:prod && pnpm web:deploy:prod",
     "------------ QUALITY ------------": "",
-    "verify": "turbo run format:check check:headers lint typecheck test --filter=!admin",
-    "verify:changed": "turbo run format:check check:headers lint typecheck test --filter=...[origin/develop] --filter=!admin",
-    "lint": "turbo run lint --filter=!admin",
-    "typecheck": "turbo run typecheck --filter=!admin",
+    "verify": "turbo run format:check check:headers lint typecheck test",
+    "verify:changed": "turbo run format:check check:headers lint typecheck test --filter=...[origin/develop]",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
     "format": "pnpm -r format",
-    "test": "turbo run test --filter=!admin",
+    "test": "turbo run test",
     "test:api": "turbo run test --filter=node-backend",
     "prepare": "husky"
   },
   "pnpm": {
     "overrides": {
       "react-router-dom": "7.8.0",
-      "react-router": "7.8.0"
+      "react-router": "7.8.0",
+      "proxy-addr@<2.0.8": "^2.0.8",
+      "cross-spawn@>=7.0.0 <7.1.1": "^7.1.2"
     }
   },
   "lint-staged": {
