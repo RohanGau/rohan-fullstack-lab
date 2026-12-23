@@ -3,7 +3,9 @@ name: Web CI & Deploy (Cloudflare Pages)
 # quality: one Turborepo run (turbo.json) builds shared packages, then headers, lint, typecheck,
 # tests and the Next.js build; results are cached in .turbo/cache. e2e restores that cache, so its
 # `next build` is a cache hit (same inputs and NEXT_PUBLIC_* values) instead of a second build.
-# build-and-deploy builds again on purpose: it uses the real stage/production env values.
+# build-and-deploy builds again on purpose: it uses the real stage/production env values and the
+# Cloudflare adapter. It also runs on pull requests (stage env, no deploy) so a broken Pages build
+# is caught before merge.
 
 on:
   pull_request:
@@ -145,7 +147,6 @@ jobs:
   build-and-deploy:
     name: Build & Deploy to Cloudflare Pages
     needs: quality
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     env:
       PAGES_PROJECT: rohan-fullstack-lab
@@ -224,6 +225,7 @@ jobs:
       # DEPLOY
       # ─────────────────────────────────────────────────────────────
       - name: Deploy to Cloudflare Pages
+        if: github.event_name != 'pull_request'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
