@@ -8,7 +8,6 @@ import { RelatedPosts } from '@/components/blog/RelatedPosts';
 import { BlogReadingTracker } from '@/components/blog/BlogReadingTracker';
 
 // Required for Cloudflare Pages deployment
-export const runtime = 'edge';
 export const revalidate = 60;
 
 export { generateMetadata } from './generateMetadata';

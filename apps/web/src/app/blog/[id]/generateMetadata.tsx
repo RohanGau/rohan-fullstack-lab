@@ -3,8 +3,6 @@ import { getBlogDetailCached } from '@/lib/server/blogApi';
 import { stripMarkdown } from '@fullstack-lab/constants';
 import { BlogDetailPageProps } from '@/types/blog';
 
-export const runtime = 'edge';
-
 export async function generateMetadata(props: BlogDetailPageProps): Promise<Metadata> {
   const { id } = await props.params;
   const raw = Array.isArray(id) ? id[0] : (id ?? '');

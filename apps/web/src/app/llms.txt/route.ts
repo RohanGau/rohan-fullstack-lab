@@ -4,8 +4,6 @@ import { getProjectList } from '@/lib/server/projectApi';
 import { getProfilesCached, pickHomeProfile } from '@/lib/server/profileApi';
 import { siteUrl } from '@/lib/constant';
 
-export const runtime = 'edge';
-
 export async function GET() {
   const [profileRes, projectsRes, blogsRes] = await Promise.allSettled([
     getProfilesCached(),

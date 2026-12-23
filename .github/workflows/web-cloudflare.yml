@@ -1,11 +1,14 @@
-name: Web CI & Deploy (Cloudflare Pages)
+name: Web CI & Deploy (Cloudflare Workers)
 
 # quality: one Turborepo run (turbo.json) builds shared packages, then headers, lint, typecheck,
 # tests and the Next.js build; results are cached in .turbo/cache. e2e restores that cache, so its
 # `next build` is a cache hit (same inputs and NEXT_PUBLIC_* values) instead of a second build.
-# build-and-deploy builds again on purpose: it uses the real stage/production env values and the
-# Cloudflare adapter. It also runs on pull requests (stage env, no deploy) so a broken Pages build
-# is caught before merge.
+# worker builds again on purpose with the real stage/production env values and OpenNext, then:
+#   pull_request   → size gate + smoke on local workerd (no deploy)
+#   push develop   → same, deploy rohan-web-stage, smoke, roll back on failure
+#   push main      → same with production env, deploy rohan-web, smoke, roll back on failure
+# Version preview URLs are not available for Workers with Durable Objects, so the exact artifact is
+# smoked locally before deploy and the live Worker is smoked after it. See ADR-0003.
 
 on:
   pull_request:
@@ -27,8 +30,9 @@ on:
   workflow_dispatch: {}
 
 concurrency:
-  group: pages-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: web-${{ github.ref }}
+  # Never cancel a deploy between "deploy" and "smoke/rollback".
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -144,17 +148,13 @@ jobs:
           configPath: apps/web/lighthouserc.json
           temporaryPublicStorage: true
 
-  build-and-deploy:
-    name: Build & Deploy to Cloudflare Pages
+  worker:
+    name: Worker Build, Size Gate, Smoke & Deploy
     needs: quality
     runs-on: ubuntu-latest
     env:
-      PAGES_PROJECT: rohan-fullstack-lab
-
+      WRANGLER_SEND_METRICS: 'false'
     steps:
-      # ─────────────────────────────────────────────────────────────
-      # SETUP
-      # ─────────────────────────────────────────────────────────────
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -162,20 +162,14 @@ jobs:
         id: env
         run: |
           if [ "${{ github.ref_name }}" = "main" ]; then
-            echo "ENV_FILE=.env.production" >> $GITHUB_OUTPUT
-            echo "DEPLOY_ENV=production" >> $GITHUB_OUTPUT
-            echo "BRANCH=" >> $GITHUB_OUTPUT
+            echo "build=web:build:prod" >> "$GITHUB_OUTPUT"
+            echo "deploy=deploy:prod" >> "$GITHUB_OUTPUT"
+            echo "wrangler_env=" >> "$GITHUB_OUTPUT"
           else
-            echo "ENV_FILE=.env.stage" >> $GITHUB_OUTPUT
-            echo "DEPLOY_ENV=preview" >> $GITHUB_OUTPUT
-            echo "BRANCH=develop" >> $GITHUB_OUTPUT
+            echo "build=web:build:stage" >> "$GITHUB_OUTPUT"
+            echo "deploy=deploy:stage" >> "$GITHUB_OUTPUT"
+            echo "wrangler_env=--env stage" >> "$GITHUB_OUTPUT"
           fi
-
-      - name: Show deployment info
-        run: |
-          echo "🎯 Environment: ${{ steps.env.outputs.DEPLOY_ENV }}"
-          echo "📁 Using: apps/web/${{ steps.env.outputs.ENV_FILE }}"
-          echo "🌿 Branch: ${{ steps.env.outputs.BRANCH || 'production' }}"
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -193,54 +187,77 @@ jobs:
 
       # Dependency advisories are gated on pull requests by security-audit.yml (scripts/audit-gate.mjs).
 
-      # ─────────────────────────────────────────────────────────────
-      # BUILD
-      # ─────────────────────────────────────────────────────────────
-      - name: Build shared packages
-        run: pnpm build:packages
+      - name: Build Worker (OpenNext)
+        run: pnpm ${{ steps.env.outputs.build }}
 
-      - name: Clean previous build
-        run: rm -rf apps/web/.vercel apps/web/.next apps/web/.wrangler
+      - name: Worker size gate (Workers Free 3 MiB gzip)
+        run: pnpm --filter web check:size
 
-      - name: Build for Cloudflare
+      - name: Smoke the built Worker on local workerd
+        working-directory: apps/web
         run: |
-          if [ "${{ steps.env.outputs.DEPLOY_ENV }}" = "production" ]; then
-            pnpm web:build:prod
-          else
-            pnpm web:build:stage
-          fi
+          printf 'SENTRY_DSN=\nSENTRY_ENVIRONMENT=ci\n' > .dev.vars
+          pnpm preview:worker > /tmp/preview.log 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -fs -o /dev/null http://localhost:8788/robots.txt && break
+            sleep 2
+          done
+          status=0
+          node scripts/smoke-web.mjs http://localhost:8788 || status=$?
+          if [ "$status" -ne 0 ]; then tail -50 /tmp/preview.log; fi
+          pkill -f workerd || true
+          rm -f .dev.vars
+          exit "$status"
 
-      - name: Verify build output
-        run: |
-          ROOT="apps/web/.vercel/output"
-          if [ -d "$ROOT/static" ]; then
-            echo "✅ Build successful"
-            ls -la "$ROOT/static" | head -20
-          else
-            echo "❌ Build failed - no output found"
-            exit 1
-          fi
-
-      # ─────────────────────────────────────────────────────────────
-      # DEPLOY
-      # ─────────────────────────────────────────────────────────────
-      - name: Deploy to Cloudflare Pages
-        if: github.event_name != 'pull_request'
+      - name: Record the live version (rollback target)
+        id: previous
+        if: github.event_name == 'push'
+        working-directory: apps/web
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
         run: |
-          cd apps/web
-
-          if [ "${{ steps.env.outputs.DEPLOY_ENV }}" = "production" ]; then
-            echo "🚀 Deploying to PRODUCTION"
-            npx wrangler pages deploy .vercel/output/static \
-              --project-name=${{ env.PAGES_PROJECT }} \
-              --commit-dirty=true
+          # The first deploy of a Worker has no live version; rollback is then skipped.
+          if pnpm exec wrangler deployments status --json ${{ steps.env.outputs.wrangler_env }} > /tmp/status.json; then
+            version=$(node -e 'const d=JSON.parse(require("fs").readFileSync("/tmp/status.json","utf8")); const v=d.versions.find(x=>x.percentage===100) ?? d.versions[0]; process.stdout.write(v.version_id)')
           else
-            echo "🔧 Deploying to PREVIEW"
-            npx wrangler pages deploy .vercel/output/static \
-              --project-name=${{ env.PAGES_PROJECT }} \
-              --branch=${{ steps.env.outputs.BRANCH }} \
-              --commit-dirty=true
+            echo "::warning::No live version found (first deploy?); automatic rollback disabled for this run"
+            version=""
           fi
+          echo "Live version before deploy: ${version:-none}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy
+        id: deploy
+        if: github.event_name == 'push'
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: |
+          set -o pipefail
+          pnpm ${{ steps.env.outputs.deploy }} 2>&1 | tee /tmp/deploy.log
+          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' /tmp/deploy.log | head -1)
+          test -n "$url" || { echo "::error::No workers.dev URL in deploy output"; exit 1; }
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke the deployed Worker
+        if: github.event_name == 'push'
+        working-directory: apps/web
+        env:
+          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          sleep 10
+          node scripts/smoke-web.mjs "$DEPLOY_URL"
+
+      - name: Roll back to the previous version
+        if: failure() && github.event_name == 'push' && steps.deploy.outcome != 'skipped' && steps.previous.outputs.version != ''
+        working-directory: apps/web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          PREVIOUS_VERSION: ${{ steps.previous.outputs.version }}
+        run: |
+          pnpm exec wrangler rollback "$PREVIOUS_VERSION" ${{ steps.env.outputs.wrangler_env }} \
+            --message "CI rollback: deploy or smoke failed for $GITHUB_SHA" --yes
+          echo "::error::Deploy rolled back to $PREVIOUS_VERSION"

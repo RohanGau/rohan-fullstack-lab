@@ -1,0 +1,4 @@
+# Copy to .dev.vars for `pnpm web:local` (wrangler dev). Overrides wrangler.jsonc vars locally.
+# Empty DSN keeps local runs out of Sentry.
+SENTRY_DSN=
+SENTRY_ENVIRONMENT=local

@@ -1,6 +1,7 @@
-# Cloudflare Pages Security Headers (AUTO-GENERATED — do not edit directly)
+# Cloudflare Workers static-asset headers (AUTO-GENERATED — do not edit directly)
 # Source of truth: apps/web/security-headers.mjs
 # Regenerate with: pnpm --filter web sync:headers
+# Static assets are served without invoking the Worker, so next.config headers() do not apply here.
 
 /*
   Strict-Transport-Security: max-age=31536000; includeSubDomains
@@ -10,3 +11,6 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   Cross-Origin-Opener-Policy: same-origin-allow-popups
+
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable

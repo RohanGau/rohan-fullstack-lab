@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next';
 import createBundleAnalyzer from '@next/bundle-analyzer';
+import { withSentryConfig } from '@sentry/nextjs/config';
 import { getSecurityHeaders } from './security-headers.mjs';
 
 const withBundleAnalyzer = createBundleAnalyzer({
@@ -10,6 +11,9 @@ const disableImageOptimization = process.env.NEXT_DISABLE_IMAGE_OPTIMIZATION ===
 const isDev = process.env.NODE_ENV !== 'production';
 
 const nextConfig: NextConfig = {
+  // Keep Sentry out of the webpack server chunks so OpenNext bundles its workerd build once
+  // (otherwise it is inlined per chunk and the Worker exceeds the 3 MiB free-plan limit).
+  serverExternalPackages: ['@sentry/nextjs'],
   // `pnpm local:proxy` serves the dev server at https://local.rohangautam.dev
   allowedDevOrigins: ['local.rohangautam.dev'],
   images: {
@@ -33,4 +37,8 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withBundleAnalyzer(nextConfig);
+export default withSentryConfig(withBundleAnalyzer(nextConfig), {
+  silent: !process.env.CI,
+  telemetry: false,
+  sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
+});

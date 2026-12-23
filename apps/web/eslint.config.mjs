@@ -10,7 +10,16 @@ const compat = new FlatCompat({ baseDirectory: __dirname });
 
 export default [
   {
-    ignores: ['node_modules/**', '.next/**', 'out/**', 'dist/**', 'coverage/**'],
+    ignores: [
+      'node_modules/**',
+      '.next/**',
+      '.open-next/**',
+      '.wrangler/**',
+      'out/**',
+      'dist/**',
+      'coverage/**',
+      'worker.ts',
+    ],
   },
 
   ...compat.extends(

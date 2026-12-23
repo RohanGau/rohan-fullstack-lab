@@ -2,7 +2,6 @@ import { ContactTabs } from '@/components/contact/ContactTabs';
 import { FooterMap } from '@/components/custom/FooterMap';
 import { getProfilesCached, pickHomeProfile } from '@/lib/server/profileApi';
 
-export const runtime = 'edge';
 export const revalidate = 300;
 
 export default async function ContactPage() {

@@ -2,8 +2,6 @@ import { BLOG_STATUS, stripMarkdown } from '@fullstack-lab/constants';
 import { getBlogList } from '@/lib/server/blogApi';
 import { siteUrl } from '@/lib/constant';
 
-export const runtime = 'edge';
-
 function escapeXml(value: string): string {
   return value
     .replace(/&/g, '&amp;')

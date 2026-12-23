@@ -11,7 +11,7 @@ Target thresholds (75th percentile mobile & desktop):
 - [ ] Pages (`page.tsx`) are **React Server Components** by default. Never put `'use client'` at the top of `page.tsx`.
 - [ ] Do not wrap above-the-fold hero or primary content in `dynamic(..., { ssr: false })` or `withClientFallback(..., { ssr: false })`.
 - [ ] Use `React.cache()` in `src/lib/server/*` to deduplicate API calls between `generateMetadata` and `page.tsx`.
-- [ ] Dynamic routes targeting Cloudflare Pages declare `export const runtime = 'edge'` and appropriate `revalidate`.
+- [ ] Routes set an appropriate `revalidate` (ISR is served from the R2 cache). Never add `export const runtime = 'edge'`: OpenNext requires the Node.js runtime.
 
 ## 2. Images, Fonts & Layout Stability (LCP / CLS)
 

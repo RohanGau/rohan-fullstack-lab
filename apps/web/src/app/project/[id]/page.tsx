@@ -14,7 +14,6 @@ type ProjectDetailPageProps = {
   params: Promise<RouteParams>;
 };
 
-export const runtime = 'edge';
 export const revalidate = 60;
 
 export async function generateMetadata(props: ProjectDetailPageProps): Promise<Metadata> {

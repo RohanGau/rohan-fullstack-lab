@@ -128,5 +128,9 @@ describe('SEO & GEO routes', () => {
     const headersFile = fs.readFileSync(path.resolve(process.cwd(), 'public/_headers'), 'utf8');
     expect(headersFile).toBe(renderCloudflareHeadersFile());
     expect(headersFile).not.toContain('X-XSS-Protection');
+    // Workers static assets bypass the Worker, so hashed build output must get its cache policy here.
+    expect(headersFile).toMatch(
+      /\/_next\/static\/\*\n {2}Cache-Control: public, max-age=31536000, immutable/
+    );
   });
 });

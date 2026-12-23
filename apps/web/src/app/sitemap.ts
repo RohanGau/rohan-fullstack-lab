@@ -3,7 +3,6 @@ import { getBlogList } from '@/lib/server/blogApi';
 import { getProjectList } from '@/lib/server/projectApi';
 import { siteUrl } from '@/lib/constant';
 
-export const runtime = 'edge';
 export const revalidate = 3600;
 
 async function fetchAllBlogs() {

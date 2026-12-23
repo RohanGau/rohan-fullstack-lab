@@ -35,8 +35,6 @@ function parseProjectSearchParams(searchParams: SearchParamsRecord): ProjectsQue
   };
 }
 
-export const runtime = 'edge';
-
 // SEO: Canonical + noindex strategy for pagination and filters
 export async function generateMetadata({
   searchParams,

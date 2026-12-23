@@ -91,12 +91,16 @@ export function getSecurityHeaders({ isDev = false } = {}) {
 export function renderCloudflareHeadersFile() {
   const headers = getSecurityHeaders({ isDev: false });
   const lines = [
-    '# Cloudflare Pages Security Headers (AUTO-GENERATED — do not edit directly)',
+    '# Cloudflare Workers static-asset headers (AUTO-GENERATED — do not edit directly)',
     '# Source of truth: apps/web/security-headers.mjs',
     '# Regenerate with: pnpm --filter web sync:headers',
+    '# Static assets are served without invoking the Worker, so next.config headers() do not apply here.',
     '',
     '/*',
     ...headers.map((h) => `  ${h.key}: ${h.value}`),
+    '',
+    '/_next/static/*',
+    '  Cache-Control: public, max-age=31536000, immutable',
     '',
   ];
   return lines.join('\n');

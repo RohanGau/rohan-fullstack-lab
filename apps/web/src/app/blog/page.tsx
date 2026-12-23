@@ -39,8 +39,6 @@ function parseBlogSearchParams(searchParams: SearchParamsRecord): BlogsQueryRequ
   };
 }
 
-export const runtime = 'edge';
-
 // SEO: Canonical + noindex strategy for pagination and filters
 export async function generateMetadata({
   searchParams,

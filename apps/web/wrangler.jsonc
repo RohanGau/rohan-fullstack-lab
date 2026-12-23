@@ -1,0 +1,48 @@
+// Cloudflare Worker for apps/web (Next.js via OpenNext). See docs/adr/0003-move-web-off-next-on-pages.md.
+// Production: `rohan-web`. Stage: `--env stage` → `rohan-web-stage`.
+// Routes are added at cutover (stage first); until then the Workers only serve on workers.dev.
+// Non-inheritable keys (vars, bindings, services) must be repeated under env.stage.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rohan-web",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "observability": { "enabled": true },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOQueueHandler"] }],
+
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "rohan-web" }],
+  // Private ISR cache. Never point this at the public assets bucket (fullstack-lab).
+  "r2_buckets": [{ "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "web-next-cache-prod" }],
+  "durable_objects": {
+    "bindings": [{ "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }],
+  },
+  // Server-side Sentry (worker.ts). Keep in sync with NEXT_PUBLIC_SENTRY_* in .env.production.
+  "vars": {
+    "SENTRY_DSN": "https://f13fbba238cdd1b87d14f0a0a3b5f262@o4510809464635392.ingest.us.sentry.io/4510849271201792",
+    "SENTRY_ENVIRONMENT": "production",
+    "SENTRY_TRACES_SAMPLE_RATE": "0.1",
+  },
+
+  "env": {
+    "stage": {
+      "name": "rohan-web-stage",
+      "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "rohan-web-stage" }],
+      "r2_buckets": [
+        { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "web-next-cache-stage" },
+      ],
+      "durable_objects": {
+        "bindings": [{ "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }],
+      },
+      // Keep in sync with NEXT_PUBLIC_SENTRY_* in .env.stage.
+      "vars": {
+        "SENTRY_DSN": "https://f13fbba238cdd1b87d14f0a0a3b5f262@o4510809464635392.ingest.us.sentry.io/4510849271201792",
+        "SENTRY_ENVIRONMENT": "stage",
+        "SENTRY_TRACES_SAMPLE_RATE": "0.1",
+      },
+    },
+  },
+}

@@ -35,8 +35,14 @@ yarn-error.log*
 # env files (local only - contains test keys)
 .env.local
 
-# vercel
+# vercel (legacy next-on-pages output)
 .vercel
+
+# OpenNext / Cloudflare Workers
+/.open-next/
+/.wrangler/
+.dev.vars*
+!.dev.vars.example
 
 # Allow these env files to be committed (no secrets, just URLs)
 !.env.example

@@ -2,7 +2,6 @@ import { ImageResponse } from 'next/og';
 import { getBlogDetailCached } from '@/lib/server/blogApi';
 import { BlogDetailPageProps } from '@/types/blog';
 
-export const runtime = 'edge';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 export const revalidate = 300;

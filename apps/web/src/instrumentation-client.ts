@@ -3,18 +3,16 @@ import {
   consoleLoggingIntegration,
   init as initSentry,
 } from '@sentry/nextjs';
+import { resolveTracesSampleRate, sentryDataCollection } from '@/lib/monitoring/sentry-options';
 
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN;
 
 if (dsn) {
-  const sampleRate = Number(process.env.NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE ?? 0.1);
-  const tracesSampleRate = Number.isFinite(sampleRate) ? Math.min(1, Math.max(0, sampleRate)) : 0.1;
-
   initSentry({
     dsn,
     environment: process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT ?? process.env.NODE_ENV,
-    tracesSampleRate,
-    enableLogs: true,
+    tracesSampleRate: resolveTracesSampleRate(process.env.NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE),
+    dataCollection: sentryDataCollection,
     integrations: [
       consoleLoggingIntegration({
         levels: ['warn', 'error'],

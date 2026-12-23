@@ -167,13 +167,13 @@ The repo is set up to be worked on with coding agents. Skills live in [`.claude/
 
 `develop` deploys to **stage**, `main` deploys to **production**. Open pull requests into `develop`.
 
-| App                 | How it ships                                                                                                                                                                                    |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/web`          | `.github/workflows/web-cloudflare.yml`: checks on PRs, Pages deploy on push to `develop` / `main`. Manual: `pnpm web:stage`, `pnpm web:prod`                                                    |
-| `apps/admin-panel`  | `.github/workflows/admin-panel.yml`: format, lint, typecheck, tests, build, bundle-size budget, Pages preview on PRs; deploy on push. Manual: `pnpm admin-panel:stage`, `pnpm admin-panel:prod` |
-| `apps/api`          | Fly.io via `pnpm api:deploy:stage` (`rohan-backend-api-stage`) and `pnpm api:deploy:prod` (`rohan-backend-api`)                                                                                 |
-| `apps/worker-email` | `pnpm worker:email:deploy` (secrets via `wrangler secret put`)                                                                                                                                  |
-| `apps/edge-router`  | `pnpm edge-router:deploy:stage`, `pnpm edge-router:deploy:prod`                                                                                                                                 |
+| App                 | How it ships                                                                                                                                                                                         |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/web`          | `.github/workflows/web-cloudflare.yml`: checks, Worker size gate and local smoke on PRs; Worker deploy, smoke and auto-rollback on push. Manual: `pnpm web:stage`, `pnpm web:prod`, `pnpm web:local` |
+| `apps/admin-panel`  | `.github/workflows/admin-panel.yml`: format, lint, typecheck, tests, build, bundle-size budget, Pages preview on PRs; deploy on push. Manual: `pnpm admin-panel:stage`, `pnpm admin-panel:prod`      |
+| `apps/api`          | Fly.io via `pnpm api:deploy:stage` (`rohan-backend-api-stage`) and `pnpm api:deploy:prod` (`rohan-backend-api`)                                                                                      |
+| `apps/worker-email` | `pnpm worker:email:deploy` (secrets via `wrangler secret put`)                                                                                                                                       |
+| `apps/edge-router`  | `pnpm edge-router:deploy:stage`, `pnpm edge-router:deploy:prod`                                                                                                                                      |
 
 Also: `security-audit.yml` blocks PRs that add a critical advisory to a production dependency (`node scripts/audit-gate.mjs`) and posts a full weekly report. `repo-checks.yml` runs `pnpm check` on every PR.
 
@@ -184,7 +184,7 @@ Also: `security-audit.yml` blocks PRs that add a critical advisory to a producti
 - [`docs/adr/`](docs/adr/) — Architecture Decision Records. Write one for any decision that is costly to reverse.
   - [0001](docs/adr/0001-operators-google-only-no-static-admin-token.md) Operators sign in with Google only
   - [0002](docs/adr/0002-multi-repo-verticals-composed-at-the-edge.md) Multi-repo verticals composed at the Cloudflare edge
-  - [0003](docs/adr/0003-move-web-off-next-on-pages.md) Move `apps/web` off next-on-pages _(proposed)_
+  - [0003](docs/adr/0003-move-web-off-next-on-pages.md) Move `apps/web` off next-on-pages _(accepted)_
   - [0004](docs/adr/0004-branch-protection-with-one-ci-gate-check.md) Protect `main` with a PR and one `ci-gate` check
 - [`AGENTS.md`](AGENTS.md) — engineering conventions and guardrails for coding agents (`CLAUDE.md` imports it); session memory in [`docs/agents/`](docs/agents/).
 - [`docs/CLAUDE_SKILLS_GUIDE.md`](docs/CLAUDE_SKILLS_GUIDE.md) — agent skills playbook and lifecycle.
@@ -199,4 +199,4 @@ Also: `security-audit.yml` blocks PRs that add a critical advisory to a producti
 - **Admin panel migration:** the static `ADMIN_TOKEN` path and its `/api/v1/auth/token` exchange are removed (ADR-0001), so the legacy `apps/admin` can no longer sign in. It stays in the tree, and its Docker workflow is manual-only, until the app is deleted.
 - **Edge router cutover:** `/admin*` is still served by a Worker configured in the Cloudflare dashboard until `apps/edge-router` is deployed.
 - **MCP and agents:** `apps/mcp-server` authenticates only with `MCP_API_BEARER_TOKEN` (an Operator access token); there is no static-token fallback. A long-lived service credential is not designed yet. The `/assistant` web UI, remote MCP transport and a dedicated MCP audit model are not built yet (see [`MCP_ROADMAP.md`](MCP_ROADMAP.md)).
-- **next-on-pages is archived:** `apps/web` will move to `@opennextjs/cloudflare` on Workers (ADR-0003).
+- **Web on Workers:** `apps/web` builds with `@opennextjs/cloudflare` and deploys to the Workers `rohan-web` / `rohan-web-stage`. The public domains still serve the last Pages deployment until cutover (ADR-0003).
