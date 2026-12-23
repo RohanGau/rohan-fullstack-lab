@@ -87,7 +87,7 @@ if (blocking.length) {
   console.error('Critical advisories in production dependencies:');
   for (const r of blocking) console.error(`  ${r.module} ${r.ghsa} -> ${r.patched} (${where(r)})`);
   console.error(
-    'Upgrade the parent package, or add a pnpm.overrides entry in the root package.json.'
+    'Upgrade the parent package, or add an overrides entry in pnpm-workspace.yaml.'
   );
   process.exit(1);
 }
