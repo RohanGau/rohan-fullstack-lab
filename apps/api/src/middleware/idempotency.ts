@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { NextFunction, Request, Response } from 'express';
 import { HTTP_HEADERS } from '@fullstack-lab/constants';
 import logger from '../utils/logger';
-import { redisRest } from '../lib/redis-rest';
+import { redisKey, redisRest } from '../lib/redis-rest';
 
 type IdempotencyState = 'in_progress' | 'completed';
 type IdempotencyBodyType = 'json' | 'text' | 'empty';
@@ -50,7 +50,7 @@ function sanitizeIdempotencyKey(value: string): string {
 }
 
 function buildStoreKey(method: string, key: string): string {
-  return `idempotency:${method.toUpperCase()}:${key}`;
+  return redisKey(`idempotency:${method.toUpperCase()}:${key}`);
 }
 
 function stableStringify(value: unknown): string {
