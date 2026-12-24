@@ -5,8 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "verify:export": "node scripts/verify-static-export.mjs",
+    "preview": "wrangler pages dev out --port 3100",
     "analyze": "ANALYZE=true next build",
-    "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -16,8 +17,7 @@
     "check:headers": "node scripts/sync-headers.mjs --check",
     "format": "prettier --write .",
     "dev:3000": "next dev -p 3000",
-    "start:3000": "next start -p 3000",
-    "cf:dev:3000": "npx @cloudflare/next-on-pages@latest && wrangler pages dev .vercel/output/static --port 3000"
+    "smoke": "node scripts/smoke-web.mjs"
   },
   "dependencies": {
     "@fullstack-lab/constants": "workspace:*",
@@ -56,7 +56,6 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@cloudflare/next-on-pages": "^1.13.16",
     "@eslint/eslintrc": "^3",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4",
@@ -86,7 +85,6 @@
     "tailwindcss": "^4",
     "tw-animate-css": "^1.3.6",
     "typescript": "^5",
-    "vercel": "^46.0.1",
     "vitest": "^5.1.2",
     "wrangler": "^4.62.0"
   }

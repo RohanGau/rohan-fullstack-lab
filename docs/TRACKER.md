@@ -21,7 +21,7 @@ This repo's ADRs:
 
 - [ADR-0001](adr/0001-operators-google-only-no-static-admin-token.md) Operators sign in with Google; no static admin token.
 - [ADR-0002](adr/0002-multi-repo-verticals-composed-at-the-edge.md) Multi-repo verticals composed at the Cloudflare edge.
-- [ADR-0003](adr/0003-move-web-off-next-on-pages.md) Move `apps/web` off next-on-pages (proposed).
+- [ADR-0003](adr/0003-move-web-off-next-on-pages.md) Serve `apps/web` as a static export from Cloudflare Pages.
 - [ADR-0004](adr/0004-branch-protection-with-one-ci-gate-check.md) Protect `main` with a PR and one `ci-gate` check.
 
 Sibling repos mounted by the edge router (ADR-0002) keep their own indexes: [js-fundamentals](https://github.com/RohanGau/js-fundamentals/blob/main/docs/TRACKER.md), [data-structure-and-algorithm](https://github.com/RohanGau/data-structure-and-algorithm/blob/main/docs/TRACKER.md), [frontend-architecture-lab](https://github.com/RohanGau/frontend-architecture-lab/blob/main/docs/TRACKER.md).

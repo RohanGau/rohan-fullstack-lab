@@ -3,8 +3,9 @@ import { getBlogList } from '@/lib/server/blogApi';
 import { getProjectList } from '@/lib/server/projectApi';
 import { getProfilesCached, pickHomeProfile } from '@/lib/server/profileApi';
 import { siteUrl } from '@/lib/constant';
+import { failStaticBuild } from '@/lib/server/staticContent';
 
-export const runtime = 'edge';
+export const dynamic = 'force-static';
 
 export async function GET() {
   const [profileRes, projectsRes, blogsRes] = await Promise.allSettled([
@@ -12,6 +13,10 @@ export async function GET() {
     getProjectList({ page: 1, perPage: 10, sort: ['createdAt', 'DESC'] }),
     getBlogList({ page: 1, perPage: 15, status: 'published', sort: ['publishedAt', 'DESC'] }),
   ]);
+
+  if (profileRes.status === 'rejected') failStaticBuild('llms.txt profile', profileRes.reason);
+  if (projectsRes.status === 'rejected') failStaticBuild('llms.txt projects', projectsRes.reason);
+  if (blogsRes.status === 'rejected') failStaticBuild('llms.txt blogs', blogsRes.reason);
 
   const profile = profileRes.status === 'fulfilled' ? pickHomeProfile(profileRes.value) : null;
   const projects = projectsRes.status === 'fulfilled' ? projectsRes.value.data : [];

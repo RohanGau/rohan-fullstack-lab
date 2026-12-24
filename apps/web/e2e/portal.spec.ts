@@ -72,3 +72,13 @@ test('discovery endpoints (/rss.xml, /sitemap.xml, /llms.txt) respond cleanly', 
   expect(llms.headers()['content-type']).toContain('text/plain');
   expect(await llms.text()).toContain('# Rohan Kumar');
 });
+
+test('list pages are prerendered and apply URL filters after load', async ({ page }) => {
+  await page.goto('/blog?q=nextjs&page=1', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByPlaceholder('Search articles…')).toHaveValue('nextjs');
+  await expect(page).toHaveURL(/[?&]q=nextjs(&|$)/);
+
+  // Prerendered HTML (no JS) already lists posts for crawlers.
+  const html = await (await page.request.get('/blog')).text();
+  expect(html).toMatch(/href="\/blog\/[^"/?#]+"/);
+});

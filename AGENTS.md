@@ -24,7 +24,7 @@ Default to acting. If something is ambiguous, check PREFERENCES and the ADRs; if
 
 ```
 apps/
-  web/            # Next.js 15 (App Router, RSC-first) on Cloudflare Pages; standards: .agents/skills/web-portal-standards/SKILL.md
+  web/            # Next.js 15 (App Router, RSC-first), static export on Cloudflare Pages (ADR-0003); standards: .agents/skills/web-portal-standards/SKILL.md
   api/            # package `node-backend`: Express + TypeScript + MongoDB/Mongoose + Redis on Fly.io
                   #   routes/ -> controllers/ -> services/ -> models/, plus middleware/, validation/
   admin-panel/    # current admin UI (Vite), own Pages project, mounted at /admin by the edge router

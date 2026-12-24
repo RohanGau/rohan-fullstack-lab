@@ -1,8 +1,7 @@
-/* eslint-disable no-unused-expressions, @typescript-eslint/no-unused-expressions */
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useProjects } from '@/hooks/useProjects';
 import { ProjectCard } from '@/components/project/card/ProjectCard';
 import { useDebounced, SearchBox } from '@/components/list/SearchBox';
@@ -12,7 +11,8 @@ import { Pager } from '@/components/list/Pager';
 import { ResultsMeta } from '@/components/list/ResultsMeta';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { BlogCardSkeleton } from '@/components/blog/card';
-import { arrToCsv, csvToArr } from '@fullstack-lab/constants';
+import { arrToCsv } from '@fullstack-lab/constants';
+import { parseProjectSearchParams } from '@/lib/query';
 import type { ProjectsQueryRequired } from '@/types/project';
 import type { IProjectDto } from '@fullstack-lab/types';
 
@@ -26,20 +26,6 @@ type ProjectListContentProps = {
 
 function ProjectListContent({ initialQuery, initialResult }: ProjectListContentProps) {
   const router = useRouter();
-  const sp = useSearchParams();
-
-  const initialFromSearchParams = useMemo(() => {
-    const page = Number(sp.get('page') ?? 1);
-    const perPage = Number(sp.get('perPage') ?? 9);
-    const q = sp.get('q') ?? '';
-    const types = csvToArr(sp.get('types'));
-    const featured = sp.get('featured');
-    const isFeatured = featured === 'true' ? true : featured === 'false' ? false : undefined;
-    const sortField =
-      (sp.get('sortField') as 'createdAt' | 'updatedAt' | 'year' | 'title' | null) ?? 'createdAt';
-    const sortOrder = (sp.get('sortOrder') as 'ASC' | 'DESC' | null) ?? 'DESC';
-    return { page, perPage, search: q, types, isFeatured, sort: [sortField, sortOrder] as any };
-  }, [sp]);
 
   const seededResult = useMemo(() => {
     if (!initialQuery || !initialResult) return undefined;
@@ -50,7 +36,7 @@ function ProjectListContent({ initialQuery, initialResult }: ProjectListContentP
     };
   }, [initialQuery, initialResult]);
 
-  const initial = initialQuery ?? initialFromSearchParams;
+  const initial = initialQuery;
   const { data, total, pages, loading, error, query, setQuery } = useProjects(
     initial,
     seededResult
@@ -66,8 +52,21 @@ function ProjectListContent({ initialQuery, initialResult }: ProjectListContentP
     return Array.from(set).sort();
   }, [data, query.types]);
 
+  // The page is prerendered with default filters; apply the visitor's URL filters once after mount.
+  const [urlApplied, setUrlApplied] = useState(false);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.toString()) {
+      const fromUrl = parseProjectSearchParams(Object.fromEntries(params));
+      setQuery(fromUrl);
+      setSearch(fromUrl.search ?? '');
+    }
+    setUrlApplied(true);
+  }, [setQuery]);
+
   // sync → URL
   useEffect(() => {
+    if (!urlApplied) return;
     const s = new URLSearchParams();
     s.set('page', String(query.page ?? 1));
     s.set('perPage', String(query.perPage ?? 9));
@@ -78,11 +77,17 @@ function ProjectListContent({ initialQuery, initialResult }: ProjectListContentP
     s.set('sortField', sf);
     s.set('sortOrder', so);
     router.replace(`/project?${s.toString()}`);
-  }, [router, query]);
+  }, [router, query, urlApplied]);
 
   // debounce → query
+  // Only react to typed changes, so the URL-derived query (incl. page) is not reset on mount.
+  const lastDebouncedSearch = useRef(debouncedSearch);
   useEffect(() => {
-    setQuery((q) => ({ ...q, search: debouncedSearch, page: 1 }));
+    if (lastDebouncedSearch.current === debouncedSearch) return;
+    lastDebouncedSearch.current = debouncedSearch;
+    setQuery((q) =>
+      (q.search ?? '') === debouncedSearch ? q : { ...q, search: debouncedSearch, page: 1 }
+    );
   }, [debouncedSearch, setQuery]);
 
   return (
@@ -141,7 +146,8 @@ function ProjectListContent({ initialQuery, initialResult }: ProjectListContentP
           onToggle={(t) => {
             setQuery((q) => {
               const s = new Set(q.types ?? []);
-              s.has(t) ? s.delete(t) : s.add(t);
+              if (s.has(t)) s.delete(t);
+              else s.add(t);
               return { ...q, types: Array.from(s), page: 1 };
             });
           }}

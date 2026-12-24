@@ -11,7 +11,7 @@ Target thresholds (75th percentile mobile & desktop):
 - [ ] Pages (`page.tsx`) are **React Server Components** by default. Never put `'use client'` at the top of `page.tsx`.
 - [ ] Do not wrap above-the-fold hero or primary content in `dynamic(..., { ssr: false })` or `withClientFallback(..., { ssr: false })`.
 - [ ] Use `React.cache()` in `src/lib/server/*` to deduplicate API calls between `generateMetadata` and `page.tsx`.
-- [ ] Dynamic routes targeting Cloudflare Pages declare `export const runtime = 'edge'` and appropriate `revalidate`.
+- [ ] Dynamic routes are prerendered: `generateStaticParams` + `dynamicParams = false`; no `runtime`, `revalidate` or request-time APIs (static export, ADR-0003).
 
 ## 2. Images, Fonts & Layout Stability (LCP / CLS)
 

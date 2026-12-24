@@ -5,6 +5,10 @@ import { getProjectByIdCached, getRelatedProjectsCached } from '@/lib/server/pro
 import { isMongoId, stripMarkdown } from '@fullstack-lab/constants';
 import { siteUrl } from '@/lib/constant';
 import { RelatedProjects } from '@/components/project/RelatedProjects';
+import { projectStaticParams } from '@/lib/server/staticContent';
+
+export const dynamicParams = false;
+export const generateStaticParams = projectStaticParams;
 
 type RouteParams = {
   id: string | string[];
@@ -13,9 +17,6 @@ type RouteParams = {
 type ProjectDetailPageProps = {
   params: Promise<RouteParams>;
 };
-
-export const runtime = 'edge';
-export const revalidate = 60;
 
 export async function generateMetadata(props: ProjectDetailPageProps): Promise<Metadata> {
   const { id } = await props.params;
