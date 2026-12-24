@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && node scripts/apply-deploy-env.mjs",
     "verify:export": "node scripts/verify-static-export.mjs",
     "preview": "wrangler pages dev out --port 3100",
     "analyze": "ANALYZE=true next build",

@@ -5,7 +5,8 @@ import { Footer } from '@/components/layout/footer';
 import { cn } from '@/lib/utils';
 import localFont from 'next/font/local';
 import { AUTHOR_PROFILE } from '@fullstack-lab/constants';
-import { logoUrl, siteUrl } from '@/lib/constant';
+import { IS_STAGE, logoUrl, siteUrl } from '@/lib/constant';
+import { StageBanner } from '@/components/layout/StageBanner';
 import { ThemeProvider } from '@/components/theme/theme-provider';
 import { CloudflareWebAnalytics } from '@/components/monitoring/CloudflareWebAnalytics';
 import { WebVitalsReporter } from '@/components/monitoring/WebVitalsReporter';
@@ -102,17 +103,19 @@ export const metadata: Metadata = {
       'https://pub-92ca52f522664b02af9bc8a7906e3013.r2.dev/uploads/2025/08/10/og_image-3a0564a6.png?cb=1754843343426',
     ],
   },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      'max-snippet': -1,
-      'max-image-preview': 'large',
-      'max-video-preview': -1,
-    },
-  },
+  robots: IS_STAGE
+    ? { index: false, follow: false }
+    : {
+        index: true,
+        follow: true,
+        googleBot: {
+          index: true,
+          follow: true,
+          'max-snippet': -1,
+          'max-image-preview': 'large',
+          'max-video-preview': -1,
+        },
+      },
   icons: {
     icon: [
       { url: '/favicon.svg', type: 'image/svg+xml' },
@@ -135,6 +138,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className={cn(inter.variable, jetbrainsMono.variable)} suppressHydrationWarning>
       <body className="min-h-screen flex flex-col bg-background text-foreground font-sans antialiased">
         <ThemeProvider>
+          {IS_STAGE && <StageBanner />}
           <Header />
           <main id="content" className="flex-1 container max-w-5xl px-4 mx-auto">
             {children}

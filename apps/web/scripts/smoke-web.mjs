@@ -3,6 +3,7 @@
 // CI runs it after every deploy (web-cloudflare.yml); `pnpm --filter web smoke <url>` runs it by hand.
 // SMOKE_EXPECT_BUILD_ID=<id> (apps/web/.next/BUILD_ID) also requires `/` to be that exact build, so a
 // domain still serving an older deployment fails instead of passing on stale content.
+// SMOKE_EXPECT_NOINDEX=1|0 checks that stage is noindex and production is indexable.
 const base = (process.argv[2] ?? process.env.SMOKE_BASE_URL ?? '').replace(/\/$/, '');
 if (!base) {
   console.error('usage: smoke-web.mjs <base-url>');
@@ -68,12 +69,33 @@ async function check(
 
 const html = { type: 'text/html', headers: { 'content-security-policy': /default-src/ } };
 
+// SMOKE_EXPECT_NOINDEX=1 (stage) requires `/` to be noindex; =0 (production) forbids it; unset skips.
+const expectNoindex = process.env.SMOKE_EXPECT_NOINDEX;
+const noindexPattern = /noindex/i;
+
 // A custom domain can lag behind (or point at another deployment): wait up to ~1 minute for the build.
 const home = await check('/', {
   ...html,
   minBytes: 1000,
   ...(expectBuildId ? { includes: expectBuildId, attempts: 8 } : {}),
 });
+if (expectNoindex === '1') await check('/', { headers: { 'x-robots-tag': noindexPattern } });
+if (expectNoindex === '0') {
+  const res = await fetch(`${base}/`, { headers: { 'user-agent': 'rohan-web-smoke' } }).catch(
+    () => null
+  );
+  const robotsMeta = (await res?.text())?.match(/<meta name="robots" content="([^"]*)"/)?.[1] ?? '';
+  if (
+    !res ||
+    noindexPattern.test(res.headers.get('x-robots-tag') ?? '') ||
+    noindexPattern.test(robotsMeta)
+  ) {
+    console.log('FAIL / → production must not be noindex');
+    failures.push('/ (noindex)');
+  } else {
+    console.log('ok   / is indexable');
+  }
+}
 await check('/about', html);
 await check('/contact', html);
 const blog = await check('/blog', html);

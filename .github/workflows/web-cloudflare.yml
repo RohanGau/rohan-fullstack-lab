@@ -256,6 +256,7 @@ jobs:
       - name: Smoke the build locally (wrangler pages dev applies _headers and _redirects)
         env:
           SMOKE_EXPECT_BUILD_ID: ${{ steps.build.outputs.build-id }}
+          SMOKE_EXPECT_NOINDEX: ${{ matrix.target == 'stage' && '1' || '0' }}
         run: |
           pnpm --filter web preview > /tmp/pages-dev.log 2>&1 &
           for _ in $(seq 1 60); do
@@ -296,6 +297,7 @@ jobs:
       - name: Smoke the new deployment
         env:
           SMOKE_EXPECT_BUILD_ID: ${{ steps.build.outputs.build-id }}
+          SMOKE_EXPECT_NOINDEX: ${{ matrix.target == 'stage' && '1' || '0' }}
           DEPLOYMENT_URL: ${{ steps.deploy.outputs.url }}
         run: |
           if [ -z "$DEPLOYMENT_URL" ]; then echo "::error::wrangler printed no deployment URL"; exit 1; fi
@@ -305,6 +307,7 @@ jobs:
       - name: Smoke the live site
         env:
           SMOKE_EXPECT_BUILD_ID: ${{ steps.build.outputs.build-id }}
+          SMOKE_EXPECT_NOINDEX: ${{ matrix.target == 'stage' && '1' || '0' }}
         run: node apps/web/scripts/smoke-web.mjs "$SITE_URL"
 
       # Pages has a rollback API for production only; a failed stage deploy just marks the run red.

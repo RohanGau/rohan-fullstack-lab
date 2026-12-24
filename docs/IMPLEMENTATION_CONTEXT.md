@@ -612,6 +612,7 @@ EMAIL_DELIVERY_MODE=sync # or queue, dual
 # API
 NEXT_PUBLIC_API_URL=https://api.rohangautam.dev # prod
 NEXT_PUBLIC_SITE_URL=https://rohangautam.dev
+NEXT_PUBLIC_DEPLOY_ENV=production # stage: STAGE banner + noindex
 
 # Analytics
 NEXT_PUBLIC_GA_MEASUREMENT_ID=G-JQEM10Z41W
