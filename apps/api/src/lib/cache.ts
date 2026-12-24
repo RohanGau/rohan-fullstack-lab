@@ -1,14 +1,14 @@
 // lib/cache.ts
 import crypto from 'crypto';
 import logger from '../utils/logger';
-import { redisRest } from './redis-rest';
+import { redisKey, redisRest } from './redis-rest';
 
 const DEFAULT_TTL = 60 * 5; // 5 minutes
 
 const hash = (obj: unknown) =>
   crypto.createHash('sha1').update(JSON.stringify(obj)).digest('hex').slice(0, 16);
 
-const nsKey = (ns: string) => `${ns}:version`;
+const nsKey = (ns: string) => redisKey(`${ns}:version`);
 
 async function getVersionNS(ns: string) {
   if (!redisRest) return 1;
@@ -31,10 +31,10 @@ async function bumpVersionNS(ns: string) {
 }
 
 function keyForListNS(ns: string, v: number | string, qs: unknown) {
-  return `${ns}:v${v}:list:${hash(qs)}`;
+  return redisKey(`${ns}:v${v}:list:${hash(qs)}`);
 }
 function keyForIdNS(ns: string, v: number | string, id: string) {
-  return `${ns}:v${v}:id:${id}`;
+  return redisKey(`${ns}:v${v}:id:${id}`);
 }
 
 async function cacheGet<T>(key: string): Promise<T | null> {

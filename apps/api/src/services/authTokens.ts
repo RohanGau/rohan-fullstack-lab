@@ -8,7 +8,7 @@ import type {
   RefreshTokenClaims,
 } from '@fullstack-lab/types';
 import { isValidObjectId } from 'mongoose';
-import { redisRest } from '../lib/redis-rest';
+import { redisKey, redisRest } from '../lib/redis-rest';
 import Operator from '../models/Operator';
 import logger from '../utils/logger';
 
@@ -118,7 +118,7 @@ function buildRefreshToken(user: AuthUser, refreshJti: string, familyId: string)
 }
 
 function familyKey(familyId: string): string {
-  return `auth:refresh-family:${familyId}`;
+  return redisKey(`auth:refresh-family:${familyId}`);
 }
 
 async function storeFamily(familyId: string, family: RefreshFamily) {
@@ -158,7 +158,7 @@ async function deleteFamily(familyId: string) {
  */
 async function claimRefreshJti(jti: string): Promise<boolean> {
   if (redisRest) {
-    const result = await redisRest.set(`auth:refresh-claimed:${jti}`, 1, {
+    const result = await redisRest.set(redisKey(`auth:refresh-claimed:${jti}`), 1, {
       nx: true,
       ex: REFRESH_TOKEN_TTL_SECONDS,
     });

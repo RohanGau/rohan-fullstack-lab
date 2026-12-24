@@ -12,6 +12,7 @@ _Last updated: 2026-12-25, web moves to a static export (ADR-0003)._
 - Deleted the retired react-admin app `apps/admin` and its manual `docker-build.yml`; `pnpm verify`, `lint`, `typecheck` and `test` no longer need `--filter=!admin`, and `pnpm build` builds `admin-panel`.
 - CI: Turborepo cache, critical-only audit gate for live apps (`scripts/audit-gate.mjs`, fails closed), `api.yml` builds and smoke-tests the API Docker image, `ci-gate` is the only required check ([ADR-0004](../adr/0004-branch-protection-with-one-ci-gate-check.md)). API tests serve each file's app on 127.0.0.1 (`serveTestApp`); keep-alive is off in tests.
 - Guardrails: `pnpm check` (pre-commit and `repo-checks.yml`) runs `check-env-secrets`, `check-agents` and `check-guardrails` (SHA pins, `permissions:`, every active app documented and covered by a PR workflow, no `ADMIN_TOKEN` reads, no git-ignored sources). API lint ratchet `--max-warnings 74`.
+- API prod and stage share one Upstash Redis database. Every Redis key must be built with `redisKey()` (`apps/api/src/lib/redis-rest.ts`, prefix = `NODE_ENV`); `tests/redis.keys.test.ts` fails on any file that calls `redisRest` without it. Before 2026-12-25 the content cache, idempotency, agent-confirm, refresh-family and Google-nonce keys were unscoped, so stage and prod served each other's cached content.
 
 ## Next
 
