@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { nanoid } from 'nanoid';
 import { AGENT_DEFAULTS } from '@fullstack-lab/constants';
 import type { AgentToolName, AuthUser, IAgentPendingIntentRecord } from '@fullstack-lab/types';
-import { redisRest } from './redis-rest';
+import { redisKey, redisRest } from './redis-rest';
 
 const INTENT_PREFIX = 'agent:confirm:intent:';
 const TOKEN_PREFIX = 'agent:confirm:token:';
@@ -41,11 +41,11 @@ function parseTtlSecondsFromEnv(): number {
 const CONFIRM_TTL_SECONDS = parseTtlSecondsFromEnv();
 
 function intentKey(intentId: string): string {
-  return `${INTENT_PREFIX}${intentId}`;
+  return redisKey(`${INTENT_PREFIX}${intentId}`);
 }
 
 function tokenKey(confirmToken: string): string {
-  return `${TOKEN_PREFIX}${confirmToken}`;
+  return redisKey(`${TOKEN_PREFIX}${confirmToken}`);
 }
 
 function cleanupMemory(now = Date.now()): void {

@@ -13,6 +13,15 @@ export const redisRest =
 
 export const hasRedis = !!redisRest;
 
+/**
+ * Production and stage share one Upstash database, so every Redis key must carry the environment.
+ * Without it one environment serves (and invalidates) the other's cache, replays its idempotent
+ * responses and accepts its agent confirmations. Build every key passed to `redisRest` with this.
+ */
+export function redisKey(key: string, env = process.env.NODE_ENV || 'development'): string {
+  return `${env}:${key}`;
+}
+
 type RateLimitStoreOptions = {
   prefix: string;
   windowMs: number;
@@ -94,10 +103,9 @@ export function createRedisRateLimitStore(
 ): UpstashRateLimitStore | undefined {
   if (!redisRest) return undefined;
 
-  const envScope = process.env.NODE_ENV || 'development';
   const scopedOptions: RateLimitStoreOptions = {
     ...options,
-    prefix: `${envScope}:${options.prefix}`,
+    prefix: redisKey(options.prefix),
   };
 
   logger.info(
