@@ -1,5 +1,3 @@
-export const runtime = 'edge';
-
 export default function NotFoundPage() {
   return (
     <div className="mx-auto flex min-h-[60vh] max-w-3xl flex-col items-center justify-center gap-3 px-4 text-center">

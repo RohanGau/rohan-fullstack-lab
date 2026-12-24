@@ -1,8 +1,9 @@
 import { BLOG_STATUS, stripMarkdown } from '@fullstack-lab/constants';
 import { getBlogList } from '@/lib/server/blogApi';
 import { siteUrl } from '@/lib/constant';
+import { failStaticBuild } from '@/lib/server/staticContent';
 
-export const runtime = 'edge';
+export const dynamic = 'force-static';
 
 function escapeXml(value: string): string {
   return value
@@ -24,6 +25,7 @@ export async function GET() {
     });
     posts = res.data;
   } catch (err) {
+    failStaticBuild('rss.xml', err);
     console.error('[rss.xml] Failed to fetch blog posts:', err);
   }
 

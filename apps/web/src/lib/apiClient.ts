@@ -52,22 +52,11 @@ async function parseError(res: Response): Promise<ApiError> {
   }
 }
 
-const isEdgeRuntime = () => process.env.NEXT_RUNTIME === 'edge';
-
-function sanitizeInitForEdge(init: RequestInit): RequestInit {
-  const out: RequestInit = { ...init };
-  if ('cache' in out) {
-    delete out.cache;
-  }
-  return out;
-}
-
 function buildInit(options: RequestInit = {}): RequestInit {
-  const base: RequestInit = {
+  return {
     ...options,
     headers: { Accept: 'application/json', ...(options.headers || {}) },
   };
-  return isEdgeRuntime() ? sanitizeInitForEdge(base) : base;
 }
 
 export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise<T> {

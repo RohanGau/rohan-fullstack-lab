@@ -21,5 +21,5 @@ Run and verify all of the following after your final edit:
 
 1. `pnpm --filter web exec tsc --noEmit` — 0 TypeScript errors.
 2. `pnpm --filter web lint` — 0 ESLint / `jsx-a11y` errors.
-3. `pnpm web:build` — Cloudflare Pages (`@cloudflare/next-on-pages`) Edge build succeeds cleanly.
+3. `pnpm web:build` — static export to `apps/web/out` succeeds and `verify:export` passes.
 4. Inspect generated HTML / metadata (`<title>`, `<meta name="description">`, `<link rel="canonical">`, `og:image`, JSON-LD) on affected routes.

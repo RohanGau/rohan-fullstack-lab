@@ -1,5 +1,6 @@
 import type { BlogsQueryRequired } from '@/types/blog';
 import type { ProjectsQueryRequired } from '@/types/project';
+import { BLOG_STATUS, BLOG_STATUS_VALUES, isOneOf } from '@fullstack-lab/constants';
 import type { BaseQueryRequired, BlogFilter, ProjectFilter } from '@/types/query';
 
 export type SearchParamValue = string | string[] | undefined;
@@ -91,4 +92,68 @@ export function projectKeyFromQuery(q: ProjectsQueryRequired) {
     yf: q.yearFrom ?? null,
     yt: q.yearTo ?? null,
   });
+}
+
+// URL → list query parsers, shared by the static list pages' client-side URL hydration.
+export function parseBlogSearchParams(searchParams: SearchParamsRecord): BlogsQueryRequired {
+  const page = parsePositiveInt(pickSearchParam(searchParams.page), 1);
+  const perPage = parsePositiveInt(pickSearchParam(searchParams.perPage), 9);
+  const search = pickSearchParam(searchParams.q)?.trim() || undefined;
+  const statusRaw = pickSearchParam(searchParams.status);
+  const status = isOneOf(BLOG_STATUS_VALUES, statusRaw) ? statusRaw : BLOG_STATUS.PUBLISHED;
+  const featuredRaw = pickSearchParam(searchParams.featured);
+  const isFeatured = featuredRaw === 'true' ? true : featuredRaw === 'false' ? false : undefined;
+  const sortFieldRaw = pickSearchParam(searchParams.sortField);
+  const sortField =
+    sortFieldRaw === 'createdAt' || sortFieldRaw === 'updatedAt' || sortFieldRaw === 'title'
+      ? sortFieldRaw
+      : 'publishedAt';
+  const sortOrder = pickSearchParam(searchParams.sortOrder) === 'ASC' ? 'ASC' : 'DESC';
+  const tagsRaw = pickSearchParam(searchParams.tags);
+  const tags = tagsRaw
+    ? tagsRaw
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean)
+    : undefined;
+
+  return {
+    page,
+    perPage,
+    search,
+    tags,
+    isFeatured,
+    status,
+    sort: [sortField, sortOrder],
+  };
+}
+
+export function parseProjectSearchParams(searchParams: SearchParamsRecord): ProjectsQueryRequired {
+  const page = parsePositiveInt(pickSearchParam(searchParams.page), 1);
+  const perPage = parsePositiveInt(pickSearchParam(searchParams.perPage), 9);
+  const search = pickSearchParam(searchParams.q)?.trim() || undefined;
+  const featuredRaw = pickSearchParam(searchParams.featured);
+  const isFeatured = featuredRaw === 'true' ? true : featuredRaw === 'false' ? false : undefined;
+  const sortFieldRaw = pickSearchParam(searchParams.sortField);
+  const sortField =
+    sortFieldRaw === 'updatedAt' || sortFieldRaw === 'year' || sortFieldRaw === 'title'
+      ? sortFieldRaw
+      : 'createdAt';
+  const sortOrder = pickSearchParam(searchParams.sortOrder) === 'ASC' ? 'ASC' : 'DESC';
+  const typesRaw = pickSearchParam(searchParams.types);
+  const types = typesRaw
+    ? typesRaw
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean)
+    : undefined;
+
+  return {
+    page,
+    perPage,
+    search,
+    types,
+    isFeatured,
+    sort: [sortField, sortOrder],
+  };
 }

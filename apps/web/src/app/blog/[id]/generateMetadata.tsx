@@ -3,8 +3,6 @@ import { getBlogDetailCached } from '@/lib/server/blogApi';
 import { stripMarkdown } from '@fullstack-lab/constants';
 import { BlogDetailPageProps } from '@/types/blog';
 
-export const runtime = 'edge';
-
 export async function generateMetadata(props: BlogDetailPageProps): Promise<Metadata> {
   const { id } = await props.params;
   const raw = Array.isArray(id) ? id[0] : (id ?? '');
@@ -20,7 +18,8 @@ export async function generateMetadata(props: BlogDetailPageProps): Promise<Meta
 
   const urlPath = `/blog/${blog.slug ?? blog.id}`;
   const desc = blog.summary?.trim()?.slice(0, 160) || stripMarkdown(blog.content).slice(0, 160);
-  const images = blog.coverImageUrl ? [{ url: blog.coverImageUrl }] : undefined;
+  // Without a cover, omit `images` entirely so Next falls back to the generated opengraph-image.
+  const images = blog.coverImageUrl ? { images: [{ url: blog.coverImageUrl }] } : {};
   const published = blog.publishedAt ? new Date(blog.publishedAt).toISOString() : undefined;
   const modified = blog.updatedAt ? new Date(blog.updatedAt).toISOString() : published;
 
@@ -36,13 +35,13 @@ export async function generateMetadata(props: BlogDetailPageProps): Promise<Meta
       url: urlPath,
       title: blog.title,
       description: desc,
-      images,
+      ...images,
       locale: 'en_US',
       publishedTime: published,
       modifiedTime: modified,
       authors: blog.author ? [blog.author] : undefined,
       tags: blog.tags,
     },
-    twitter: { card: 'summary_large_image', title: blog.title, description: desc, images },
+    twitter: { card: 'summary_large_image', title: blog.title, description: desc, ...images },
   };
 }

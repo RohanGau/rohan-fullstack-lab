@@ -1,8 +1,8 @@
 {
   "ci": {
     "collect": {
-      "startServerCommand": "pnpm --filter web exec next start -p 3100",
-      "startServerReadyPattern": "Ready in",
+      "startServerCommand": "pnpm --filter web exec wrangler pages dev out --port 3100",
+      "startServerReadyPattern": "Ready on",
       "url": [
         "http://127.0.0.1:3100/",
         "http://127.0.0.1:3100/about",
