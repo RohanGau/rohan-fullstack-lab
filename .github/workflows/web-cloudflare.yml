@@ -247,11 +247,15 @@ jobs:
       # Fresh build (no turbo cache) so the export always contains the API's current content.
       # web:build runs verify-static-export.mjs; the build fails if the API is down or returns no content.
       - name: Static build and verify
+        id: build
         run: |
           rm -rf apps/web/.next apps/web/out
           if [ "$TARGET" = "production" ]; then pnpm web:build:prod; else pnpm web:build:stage; fi
+          echo "build-id=$(cat apps/web/.next/BUILD_ID)" >> "$GITHUB_OUTPUT"
 
       - name: Smoke the build locally (wrangler pages dev applies _headers and _redirects)
+        env:
+          SMOKE_EXPECT_BUILD_ID: ${{ steps.build.outputs.build-id }}
         run: |
           pnpm --filter web preview > /tmp/pages-dev.log 2>&1 &
           for _ in $(seq 1 60); do
@@ -280,16 +284,28 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
         working-directory: apps/web
         run: |
-          if [ "$TARGET" = "production" ]; then
-            pnpm exec wrangler pages deploy out --project-name="$PAGES_PROJECT" --branch=main --commit-dirty=true
-          else
-            pnpm exec wrangler pages deploy out --project-name="$PAGES_PROJECT" --branch=develop --commit-dirty=true
-          fi
+          set -o pipefail
+          branch=$([ "$TARGET" = "production" ] && echo main || echo develop)
+          pnpm exec wrangler pages deploy out --project-name="$PAGES_PROJECT" --branch="$branch" --commit-dirty=true \
+            | tee /tmp/pages-deploy.log
+          # The unique per-deployment URL, not the branch alias wrangler prints after it.
+          url=$(grep -oE "Take a peek over at https://[a-z0-9]+\.$PAGES_PROJECT\.pages\.dev" /tmp/pages-deploy.log | grep -oE "https://.*" | tail -1)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
 
-      - name: Smoke the live site
+      # The unique deployment URL always serves this upload: it proves the deployment itself works.
+      - name: Smoke the new deployment
+        env:
+          SMOKE_EXPECT_BUILD_ID: ${{ steps.build.outputs.build-id }}
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.url }}
         run: |
-          sleep 15
-          node apps/web/scripts/smoke-web.mjs "$SITE_URL"
+          if [ -z "$DEPLOYMENT_URL" ]; then echo "::error::wrangler printed no deployment URL"; exit 1; fi
+          node apps/web/scripts/smoke-web.mjs "$DEPLOYMENT_URL"
+
+      # The public domain must serve this exact build (build ID check), not an older deployment.
+      - name: Smoke the live site
+        env:
+          SMOKE_EXPECT_BUILD_ID: ${{ steps.build.outputs.build-id }}
+        run: node apps/web/scripts/smoke-web.mjs "$SITE_URL"
 
       # Pages has a rollback API for production only; a failed stage deploy just marks the run red.
       - name: Roll production back to the previous deployment
