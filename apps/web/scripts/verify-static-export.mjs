@@ -1,6 +1,6 @@
 // Verifies the static export in `out/` before it can be deployed to Cloudflare Pages.
 // Fails on: missing core files, sitemap URLs without a page, no blog/project pages, an empty RSS feed,
-// missing security headers, or Pages platform limits (file count, file size, redirect rules).
+// missing security headers, noindex in the wrong environment, or Pages platform limits (file count, file size, redirect rules).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -65,6 +65,16 @@ if (exists('_headers')) {
     if (!headers.includes(`${name}:`)) fail(`_headers is missing ${name}`);
   }
 }
+
+// Stage must never be indexed; production must never ship noindex (it would drop the site from search).
+const isStage = process.env.NEXT_PUBLIC_DEPLOY_ENV === 'stage';
+const headerNoindex = exists('_headers') && /X-Robots-Tag:[^\n]*noindex/i.test(read('_headers'));
+const metaNoindex =
+  exists('index.html') && /<meta name="robots" content="[^"]*noindex/i.test(read('index.html'));
+if (isStage && !headerNoindex) fail('stage build: _headers is missing X-Robots-Tag noindex');
+if (isStage && !metaNoindex)
+  fail('stage build: index.html is missing <meta name="robots" noindex>');
+if (!isStage && (headerNoindex || metaNoindex)) fail('non-stage build is noindex');
 
 const redirectRules = exists('_redirects')
   ? read('_redirects')
