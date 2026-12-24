@@ -22,11 +22,13 @@ vi.mock('@/lib/server/profileApi', () => ({
 import sitemap from '@/app/sitemap';
 import { GET as getRss } from '@/app/rss.xml/route';
 import { GET as getLlms } from '@/app/llms.txt/route';
+import { GET as getRedirects } from '@/app/%5Fredirects/route';
 import { buildCsp, renderCloudflareHeadersFile } from '../../security-headers.mjs';
 
 describe('SEO & GEO routes', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.unstubAllEnvs();
   });
 
   it('sitemap includes static routes and canonical blog/project URLs', async () => {
@@ -70,6 +72,35 @@ describe('SEO & GEO routes', () => {
 
     const entries = await sitemap();
     expect(entries.length).toBe(5);
+  });
+
+  it('static build fails instead of publishing a sitemap without content when the API fails', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    mockGetBlogList.mockRejectedValue(new Error('Network error'));
+    mockGetProjectList.mockResolvedValue({ data: [], total: 0 });
+
+    await expect(sitemap()).rejects.toThrow('[static build] sitemap: Network error');
+  });
+
+  it('static build refuses an empty content list', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    mockGetBlogList.mockResolvedValue({ data: [], total: 0 });
+    mockGetProjectList.mockResolvedValue({ data: [{ id: 'p1' }], total: 1 });
+
+    await expect(sitemap()).rejects.toThrow('Refusing to publish an empty site');
+  });
+
+  it('_redirects 301s id-based blog URLs to their slug', async () => {
+    mockGetBlogList.mockResolvedValue({
+      data: [
+        { id: '507f1f77bcf86cd799439011', slug: 'clean-react-patterns' },
+        { id: '507f1f77bcf86cd799439012', slug: '' },
+      ],
+      total: 2,
+    });
+
+    const body = await (await getRedirects()).text();
+    expect(body).toBe('/blog/507f1f77bcf86cd799439011 /blog/clean-react-patterns 301\n');
   });
 
   it('rss.xml uses canonical slug URLs, strips markdown, and sets cache headers', async () => {

@@ -1,11 +1,13 @@
 import { ImageResponse } from 'next/og';
 import { getBlogDetailCached } from '@/lib/server/blogApi';
 import { BlogDetailPageProps } from '@/types/blog';
+import { blogStaticParams } from '@/lib/server/staticContent';
 
-export const runtime = 'edge';
+export const dynamicParams = false;
+export const generateStaticParams = blogStaticParams;
+
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
-export const revalidate = 300;
 
 function truncate(s = '', max = 100) {
   return s.length > max ? s.slice(0, max - 1) + '…' : s;

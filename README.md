@@ -14,7 +14,7 @@ A living portfolio and production platform: the public site **[rohangautam.dev](
 
 | Path                 | What it is                                                                          | Stack                                                    | Runs on                     |
 | -------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------- | --------------------------- |
-| `apps/web`           | Public site: portfolio, about, blog, projects, contact                              | Next.js 15 App Router, Tailwind, Radix, Sentry           | Cloudflare Pages            |
+| `apps/web`           | Public site: portfolio, about, blog, projects, contact                              | Next.js 15 App Router, Tailwind, Radix, Sentry           | Cloudflare Pages (static)   |
 | `apps/admin-panel`   | Operator UI for content, roles, assets, inbox (Google sign-in only)                 | Vite, React 19, MUI, TanStack Query + Router             | Cloudflare Pages, `/admin/` |
 | `apps/api`           | REST API (`/api/*`), Swagger at `/api-docs` (`/api-docs.json`), health at `/health` | Express, TypeScript, MongoDB/Mongoose, Upstash Redis, R2 | Fly.io (`bom`)              |
 | `apps/worker-email`  | Queue consumer that sends transactional email                                       | Cloudflare Worker + Queues, Resend                       | Cloudflare Workers          |
@@ -28,7 +28,7 @@ A living portfolio and production platform: the public site **[rohangautam.dev](
 
 ```mermaid
 flowchart LR
-  visitor([Visitor]) --> web[apps/web<br/>Next.js on Pages]
+  visitor([Visitor]) --> web[apps/web<br/>static Next.js export on Pages]
   operator([Operator]) --> router[apps/edge-router<br/>/admin*] --> admin[apps/admin-panel<br/>Vite SPA on Pages]
   admin -- Google ID token --> google[(Google Identity)]
   web -- JSON / CORS --> api[apps/api<br/>Express on Fly.io]
@@ -45,7 +45,7 @@ flowchart LR
 
 ### A request, end to end
 
-1. A visitor opens `rohangautam.dev/blog/<id>`. Cloudflare serves `apps/web`, which renders the page on the server by calling `GET https://api.rohangautam.dev/api/...`.
+1. A visitor opens `rohangautam.dev/blog/<id>`. Cloudflare Pages serves the prebuilt HTML of `apps/web`; it was rendered at build time from `GET https://api.rohangautam.dev/api/...` and is rebuilt when content changes (ADR-0003).
 2. The API checks CORS and rate limits (Redis), reads MongoDB, and returns JSON; images come from R2 via `assets.rohangautam.dev`.
 3. An Operator opens `rohangautam.dev/admin/`. `apps/edge-router` proxies the request to the admin Pages project, the SPA signs in with Google, and the API exchanges the Google ID token for its own JWTs.
 4. When a slot is booked (`POST /api/v1/slots`), the API sends the notification email directly (`EMAIL_DELIVERY_MODE=sync`) or publishes it to the Cloudflare Queue (`queue`, or `dual` for both), where `apps/worker-email` delivers it through Resend.
@@ -169,7 +169,7 @@ The repo is set up to be worked on with coding agents. Skills live in [`.claude/
 
 | App                 | How it ships                                                                                                                                                                                    |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/web`          | `.github/workflows/web-cloudflare.yml`: checks on PRs, Pages deploy on push to `develop` / `main`. Manual: `pnpm web:stage`, `pnpm web:prod`                                                    |
+| `apps/web`          | `.github/workflows/web-cloudflare.yml`: checks on PRs; static build + Pages deploy on push to `develop` / `main`, on API content changes and daily. Local: `pnpm web:local`                     |
 | `apps/admin-panel`  | `.github/workflows/admin-panel.yml`: format, lint, typecheck, tests, build, bundle-size budget, Pages preview on PRs; deploy on push. Manual: `pnpm admin-panel:stage`, `pnpm admin-panel:prod` |
 | `apps/api`          | Fly.io via `pnpm api:deploy:stage` (`rohan-backend-api-stage`) and `pnpm api:deploy:prod` (`rohan-backend-api`)                                                                                 |
 | `apps/worker-email` | `pnpm worker:email:deploy` (secrets via `wrangler secret put`)                                                                                                                                  |
@@ -184,7 +184,7 @@ Also: `security-audit.yml` blocks PRs that add a critical advisory to a producti
 - [`docs/adr/`](docs/adr/) — Architecture Decision Records. Write one for any decision that is costly to reverse.
   - [0001](docs/adr/0001-operators-google-only-no-static-admin-token.md) Operators sign in with Google only
   - [0002](docs/adr/0002-multi-repo-verticals-composed-at-the-edge.md) Multi-repo verticals composed at the Cloudflare edge
-  - [0003](docs/adr/0003-move-web-off-next-on-pages.md) Move `apps/web` off next-on-pages _(proposed)_
+  - [0003](docs/adr/0003-move-web-off-next-on-pages.md) Serve `apps/web` as a static export from Cloudflare Pages
   - [0004](docs/adr/0004-branch-protection-with-one-ci-gate-check.md) Protect `main` with a PR and one `ci-gate` check
 - [`AGENTS.md`](AGENTS.md) — engineering conventions and guardrails for coding agents (`CLAUDE.md` imports it); session memory in [`docs/agents/`](docs/agents/).
 - [`docs/CLAUDE_SKILLS_GUIDE.md`](docs/CLAUDE_SKILLS_GUIDE.md) — agent skills playbook and lifecycle.
@@ -199,4 +199,3 @@ Also: `security-audit.yml` blocks PRs that add a critical advisory to a producti
 - **Admin panel migration:** the static `ADMIN_TOKEN` path and its `/api/v1/auth/token` exchange are removed (ADR-0001), so the legacy `apps/admin` can no longer sign in. It stays in the tree, and its Docker workflow is manual-only, until the app is deleted.
 - **Edge router cutover:** `/admin*` is still served by a Worker configured in the Cloudflare dashboard until `apps/edge-router` is deployed.
 - **MCP and agents:** `apps/mcp-server` authenticates only with `MCP_API_BEARER_TOKEN` (an Operator access token); there is no static-token fallback. A long-lived service credential is not designed yet. The `/assistant` web UI, remote MCP transport and a dedicated MCP audit model are not built yet (see [`MCP_ROADMAP.md`](MCP_ROADMAP.md)).
-- **next-on-pages is archived:** `apps/web` will move to `@opennextjs/cloudflare` on Workers (ADR-0003).

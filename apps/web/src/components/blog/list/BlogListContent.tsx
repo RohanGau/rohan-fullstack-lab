@@ -1,8 +1,7 @@
-/* eslint-disable no-unused-expressions, @typescript-eslint/no-unused-expressions */
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { BlogCard } from '@/components/blog/card/BlogCard';
 import { BlogCardSkeleton } from '@/components/blog/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -12,7 +11,8 @@ import { SortSelect, FeaturedSelect, PerPageSelect } from '@/components/list/Sel
 import { ChipToggleCloud } from '@/components/list/ChipToggleCloud';
 import { Pager } from '@/components/list/Pager';
 import { ResultsMeta } from '@/components/list/ResultsMeta';
-import { arrToCsv, csvToArr } from '@fullstack-lab/constants';
+import { arrToCsv } from '@fullstack-lab/constants';
+import { parseBlogSearchParams } from '@/lib/query';
 import type { BlogsQueryRequired } from '@/types/blog';
 import type { IBlogDto } from '@fullstack-lab/types';
 
@@ -26,30 +26,6 @@ type BlogListContentProps = {
 
 function BlogListContent({ initialQuery, initialResult }: BlogListContentProps) {
   const router = useRouter();
-  const sp = useSearchParams();
-
-  const initialFromSearchParams = useMemo(() => {
-    const page = Number(sp.get('page') ?? 1);
-    const perPage = Number(sp.get('perPage') ?? 9);
-    const q = sp.get('q') ?? '';
-    const tags = csvToArr(sp.get('tags'));
-    const featured = sp.get('featured');
-    const isFeatured = featured === 'true' ? true : featured === 'false' ? false : undefined;
-    const status = (sp.get('status') as 'draft' | 'published' | 'archived' | null) ?? 'published';
-    const sortField =
-      (sp.get('sortField') as 'publishedAt' | 'createdAt' | 'updatedAt' | 'title' | null) ??
-      'publishedAt';
-    const sortOrder = (sp.get('sortOrder') as 'ASC' | 'DESC' | null) ?? 'DESC';
-    return {
-      page,
-      perPage,
-      search: q,
-      tags,
-      isFeatured,
-      status,
-      sort: [sortField, sortOrder] as any,
-    };
-  }, [sp]);
 
   const seededResult = useMemo(() => {
     if (!initialQuery || !initialResult) return undefined;
@@ -60,7 +36,7 @@ function BlogListContent({ initialQuery, initialResult }: BlogListContentProps) 
     };
   }, [initialQuery, initialResult]);
 
-  const initial = initialQuery ?? initialFromSearchParams;
+  const initial = initialQuery;
   const { data, total, pages, loading, error, query, setQuery } = useBlogs(initial, seededResult);
   const [search, setSearch] = useState(query.search ?? '');
   const debouncedSearch = useDebounced(search);
@@ -73,8 +49,21 @@ function BlogListContent({ initialQuery, initialResult }: BlogListContentProps) 
     return Array.from(set).sort();
   }, [data, query.tags]);
 
+  // The page is prerendered with default filters; apply the visitor's URL filters once after mount.
+  const [urlApplied, setUrlApplied] = useState(false);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.toString()) {
+      const fromUrl = parseBlogSearchParams(Object.fromEntries(params));
+      setQuery(fromUrl);
+      setSearch(fromUrl.search ?? '');
+    }
+    setUrlApplied(true);
+  }, [setQuery]);
+
   // sync → URL
   useEffect(() => {
+    if (!urlApplied) return;
     const s = new URLSearchParams();
     s.set('page', String(query.page ?? 1));
     s.set('perPage', String(query.perPage ?? 9));
@@ -86,11 +75,17 @@ function BlogListContent({ initialQuery, initialResult }: BlogListContentProps) 
     s.set('sortField', sf);
     s.set('sortOrder', so);
     router.replace(`/blog?${s.toString()}`);
-  }, [router, query]);
+  }, [router, query, urlApplied]);
 
   // debounce → query
+  // Only react to typed changes, so the URL-derived query (incl. page) is not reset on mount.
+  const lastDebouncedSearch = useRef(debouncedSearch);
   useEffect(() => {
-    setQuery((q) => ({ ...q, search: debouncedSearch, page: 1 }));
+    if (lastDebouncedSearch.current === debouncedSearch) return;
+    lastDebouncedSearch.current = debouncedSearch;
+    setQuery((q) =>
+      (q.search ?? '') === debouncedSearch ? q : { ...q, search: debouncedSearch, page: 1 }
+    );
   }, [debouncedSearch, setQuery]);
 
   return (
@@ -146,7 +141,8 @@ function BlogListContent({ initialQuery, initialResult }: BlogListContentProps) 
         onToggle={(t) =>
           setQuery((q) => {
             const s = new Set(q.tags ?? []);
-            s.has(t) ? s.delete(t) : s.add(t);
+            if (s.has(t)) s.delete(t);
+            else s.add(t);
             return { ...q, tags: Array.from(s), page: 1 };
           })
         }

@@ -1,16 +1,15 @@
 import { ContactTabs } from '@/components/contact/ContactTabs';
 import { FooterMap } from '@/components/custom/FooterMap';
 import { getProfilesCached, pickHomeProfile } from '@/lib/server/profileApi';
-
-export const runtime = 'edge';
-export const revalidate = 300;
+import { failStaticBuild } from '@/lib/server/staticContent';
 
 export default async function ContactPage() {
   let location: string | undefined;
   try {
     const profiles = await getProfilesCached();
     location = pickHomeProfile(profiles)?.location;
-  } catch {
+  } catch (err) {
+    failStaticBuild('contact profile', err);
     location = undefined;
   }
 

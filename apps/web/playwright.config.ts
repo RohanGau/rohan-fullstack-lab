@@ -22,7 +22,8 @@ export default defineConfig({
   webServer: process.env.PLAYWRIGHT_BASE_URL
     ? undefined
     : {
-        command: 'pnpm exec next start -p 3100',
+        // Serves the static export like Cloudflare Pages (incl. _headers and _redirects); run `next build` first.
+        command: 'pnpm exec wrangler pages dev out --port 3100',
         url: baseURL,
         reuseExistingServer: !process.env.CI,
         timeout: 120000,

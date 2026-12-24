@@ -6,10 +6,11 @@ import { siteUrl } from '@/lib/constant';
 import { BlogDetailPageProps } from '@/types/blog';
 import { RelatedPosts } from '@/components/blog/RelatedPosts';
 import { BlogReadingTracker } from '@/components/blog/BlogReadingTracker';
+import { blogStaticParams } from '@/lib/server/staticContent';
 
-// Required for Cloudflare Pages deployment
-export const runtime = 'edge';
-export const revalidate = 60;
+// Static export: one page per published blog (by slug); unknown slugs fall through to 404.html.
+export const dynamicParams = false;
+export const generateStaticParams = blogStaticParams;
 
 export { generateMetadata } from './generateMetadata';
 

@@ -98,6 +98,17 @@ export function renderCloudflareHeadersFile() {
     '/*',
     ...headers.map((h) => `  ${h.key}: ${h.value}`),
     '',
+    '# Content-hashed build assets never change.',
+    '/_next/static/*',
+    '  Cache-Control: public, max-age=31536000, immutable',
+    '',
+    '/rss.xml',
+    '  Content-Type: application/rss+xml; charset=utf-8',
+    '',
+    '# Prerendered OG images are written without a file extension.',
+    '/blog/:slug/opengraph-image',
+    '  Content-Type: image/png',
+    '',
   ];
   return lines.join('\n');
 }

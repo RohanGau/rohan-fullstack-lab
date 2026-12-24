@@ -5,9 +5,7 @@ import { getProfilesCached, pickHomeProfile } from '@/lib/server/profileApi';
 import { getProjectList } from '@/lib/server/projectApi';
 import { getBlogList } from '@/lib/server/blogApi';
 import { getErrorMessage } from '@fullstack-lab/constants';
-
-export const runtime = 'edge';
-export const revalidate = 60;
+import { failStaticBuild } from '@/lib/server/staticContent';
 
 export default async function HomePage() {
   const [profilesResult, projectsResult, blogsResult] = await Promise.allSettled([
@@ -26,6 +24,10 @@ export default async function HomePage() {
       sort: ['publishedAt', 'DESC'],
     }),
   ]);
+
+  if (profilesResult.status === 'rejected') failStaticBuild('home profile', profilesResult.reason);
+  if (projectsResult.status === 'rejected') failStaticBuild('home projects', projectsResult.reason);
+  if (blogsResult.status === 'rejected') failStaticBuild('home blogs', blogsResult.reason);
 
   const user = profilesResult.status === 'fulfilled' ? pickHomeProfile(profilesResult.value) : null;
   const profileError =

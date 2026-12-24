@@ -49,6 +49,22 @@ describe('Detail route generateMetadata', () => {
     });
   });
 
+  it('leaves images unset without a cover so the generated opengraph-image is used', async () => {
+    mockGetBlogDetailCached.mockResolvedValue({
+      id: '507f1f77bcf86cd799439012',
+      slug: 'no-cover',
+      title: 'No Cover',
+      summary: 'Summary',
+      content: '# Content',
+      status: 'published',
+    });
+
+    const meta = await generateBlogMetadata({ params: Promise.resolve({ id: 'no-cover' }) });
+
+    expect(meta.openGraph).not.toHaveProperty('images');
+    expect(meta.twitter).not.toHaveProperty('images');
+  });
+
   it('computes project detail metadata and strips markdown', async () => {
     const projectId = '507f1f77bcf86cd799439011';
     mockGetProjectByIdCached.mockResolvedValue({

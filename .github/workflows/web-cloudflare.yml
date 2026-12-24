@@ -1,11 +1,21 @@
 name: Web CI & Deploy (Cloudflare Pages)
 
-# quality: one Turborepo run (turbo.json) builds shared packages, then headers, lint, typecheck,
-# tests and the Next.js build; results are cached in .turbo/cache. e2e restores that cache, so its
-# `next build` is a cache hit (same inputs and NEXT_PUBLIC_* values) instead of a second build.
-# build-and-deploy builds again on purpose: it uses the real stage/production env values and the
-# Cloudflare adapter. It also runs on pull requests (stage env, no deploy) so a broken Pages build
-# is caught before merge.
+# apps/web is a fully static export (`output: 'export'`, ADR-0003): content is fetched from the API at
+# build time and Pages serves `out/` with 0 ms of Worker CPU. A deploy therefore runs on code pushes
+# AND when content changes:
+#   push main/develop          -> production / stage (quality gates first)
+#   repository_dispatch        -> `content-updated` sent by the API after blog/project/profile writes,
+#                                 client_payload.env = production | stage (no quality gates: code unchanged)
+#   schedule (daily)           -> both, as a safety net if a dispatch was missed
+#   workflow_dispatch          -> manual, `target` input
+# repository_dispatch and schedule always run this file from the default branch (main); the deploy job
+# checks out main or develop for the selected target.
+#
+# quality: one Turborepo run (turbo.json) builds shared packages, then headers, lint, typecheck, tests
+# and the static build (committed public .env.production, real API). e2e restores that turbo cache and
+# serves `out/` like Pages does. deploy always builds fresh (never turbo-cached: content is not a turbo
+# input), smokes the build locally, deploys, smokes the live site and, for production, rolls back to the
+# previous deployment if the live smoke fails.
 
 on:
   pull_request:
@@ -24,27 +34,34 @@ on:
       - 'pnpm-lock.yaml'
       - '.nvmrc'
       - '.github/workflows/web-cloudflare.yml'
-  workflow_dispatch: {}
+  repository_dispatch:
+    types: [content-updated]
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Site to rebuild and deploy (auto = from the selected branch)'
+        type: choice
+        options: [auto, production, stage, both]
+        default: auto
 
 concurrency:
-  group: pages-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: web-${{ github.event_name }}-${{ github.ref }}-${{ github.event.client_payload.env || inputs.target || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/develop') }}
 
 permissions:
   contents: read
 
 env:
   TURBO_TELEMETRY_DISABLED: 1
+  WRANGLER_SEND_METRICS: 'false'
 
 jobs:
   quality:
     name: Headers, Lint, Typecheck, Unit Tests & Build
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    env:
-      NEXT_PUBLIC_API_URL: https://api.example.com
-      NEXT_PUBLIC_SITE_URL: https://rohangautam.dev
-      NEXT_PUBLIC_CDN_URL: https://assets.rohangautam.dev
-      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -70,7 +87,7 @@ jobs:
           key: turbo-${{ runner.os }}-web-quality-${{ github.sha }}
           restore-keys: turbo-${{ runner.os }}-web-quality-
 
-      - name: Headers, lint, typecheck, unit tests, Next.js build
+      - name: Headers, lint, typecheck, unit tests, static build
         run: pnpm turbo run check:headers lint typecheck test build --filter=web
 
       - name: Prune turbo cache entries older than 7 days
@@ -82,11 +99,6 @@ jobs:
     needs: quality
     runs-on: ubuntu-latest
     continue-on-error: true
-    env:
-      NEXT_PUBLIC_API_URL: https://api.example.com
-      NEXT_PUBLIC_SITE_URL: https://rohangautam.dev
-      NEXT_PUBLIC_CDN_URL: https://assets.rohangautam.dev
-      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -111,8 +123,8 @@ jobs:
           path: .turbo/cache
           key: turbo-${{ runner.os }}-web-quality-${{ github.sha }}
 
-      - name: Next.js build (cache hit from quality)
-        run: pnpm turbo run build --filter=web
+      - name: Static build (cache hit from quality)
+        run: pnpm turbo run build --filter=web && pnpm --filter web verify:export
 
       - name: Playwright version
         id: playwright
@@ -144,38 +156,74 @@ jobs:
           configPath: apps/web/lighthouserc.json
           temporaryPublicStorage: true
 
-  build-and-deploy:
-    name: Build & Deploy to Cloudflare Pages
-    needs: quality
+  targets:
+    name: Resolve deploy targets
     runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.resolve.outputs.targets }}
+    steps:
+      - name: Resolve
+        id: resolve
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          PAYLOAD_ENV: ${{ github.event.client_payload.env }}
+          INPUT_TARGET: ${{ inputs.target }}
+        run: |
+          from_ref() {
+            case "$REF" in
+              refs/heads/main) echo '["production"]' ;;
+              refs/heads/develop) echo '["stage"]' ;;
+              *) echo '[]' ;;
+            esac
+          }
+          case "$EVENT" in
+            pull_request) targets='[]' ;;
+            push) targets=$(from_ref) ;;
+            schedule) targets='["production","stage"]' ;;
+            repository_dispatch)
+              case "$PAYLOAD_ENV" in
+                production | prod) targets='["production"]' ;;
+                stage) targets='["stage"]' ;;
+                *) echo "::error::client_payload.env must be production or stage"; exit 1 ;;
+              esac ;;
+            workflow_dispatch)
+              case "$INPUT_TARGET" in
+                production) targets='["production"]' ;;
+                stage) targets='["stage"]' ;;
+                both) targets='["production","stage"]' ;;
+                *) targets=$(from_ref) ;;
+              esac ;;
+            *) targets='[]' ;;
+          esac
+          echo "targets=$targets" >> "$GITHUB_OUTPUT"
+          echo "Deploy targets: $targets"
+
+  deploy:
+    name: Build & Deploy ${{ matrix.target }} to Cloudflare Pages
+    needs: [targets, quality]
+    if: >-
+      !cancelled() && needs.targets.result == 'success' && needs.targets.outputs.targets != '[]' &&
+      (needs.quality.result == 'success' || needs.quality.result == 'skipped')
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.targets.outputs.targets) }}
+    concurrency:
+      group: pages-deploy-${{ matrix.target }}
+      cancel-in-progress: false
     env:
       PAGES_PROJECT: rohan-fullstack-lab
+      TARGET: ${{ matrix.target }}
+      SITE_URL: ${{ matrix.target == 'production' && 'https://rohangautam.dev' || 'https://stage.rohangautam.dev' }}
 
     steps:
-      # ─────────────────────────────────────────────────────────────
-      # SETUP
-      # ─────────────────────────────────────────────────────────────
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      - name: Determine environment
-        id: env
-        run: |
-          if [ "${{ github.ref_name }}" = "main" ]; then
-            echo "ENV_FILE=.env.production" >> $GITHUB_OUTPUT
-            echo "DEPLOY_ENV=production" >> $GITHUB_OUTPUT
-            echo "BRANCH=" >> $GITHUB_OUTPUT
-          else
-            echo "ENV_FILE=.env.stage" >> $GITHUB_OUTPUT
-            echo "DEPLOY_ENV=preview" >> $GITHUB_OUTPUT
-            echo "BRANCH=develop" >> $GITHUB_OUTPUT
-          fi
-
-      - name: Show deployment info
-        run: |
-          echo "🎯 Environment: ${{ steps.env.outputs.DEPLOY_ENV }}"
-          echo "📁 Using: apps/web/${{ steps.env.outputs.ENV_FILE }}"
-          echo "🌿 Branch: ${{ steps.env.outputs.BRANCH || 'production' }}"
+        with:
+          # Push deploys the pushed commit; content rebuilds deploy the head of the target's branch.
+          ref: ${{ github.event_name == 'push' && github.sha || (matrix.target == 'production' && 'main' || 'develop') }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -193,54 +241,67 @@ jobs:
 
       # Dependency advisories are gated on pull requests by security-audit.yml (scripts/audit-gate.mjs).
 
-      # ─────────────────────────────────────────────────────────────
-      # BUILD
-      # ─────────────────────────────────────────────────────────────
       - name: Build shared packages
         run: pnpm build:packages
 
-      - name: Clean previous build
-        run: rm -rf apps/web/.vercel apps/web/.next apps/web/.wrangler
-
-      - name: Build for Cloudflare
+      # Fresh build (no turbo cache) so the export always contains the API's current content.
+      # web:build runs verify-static-export.mjs; the build fails if the API is down or returns no content.
+      - name: Static build and verify
         run: |
-          if [ "${{ steps.env.outputs.DEPLOY_ENV }}" = "production" ]; then
-            pnpm web:build:prod
-          else
-            pnpm web:build:stage
-          fi
+          rm -rf apps/web/.next apps/web/out
+          if [ "$TARGET" = "production" ]; then pnpm web:build:prod; else pnpm web:build:stage; fi
 
-      - name: Verify build output
+      - name: Smoke the build locally (wrangler pages dev applies _headers and _redirects)
         run: |
-          ROOT="apps/web/.vercel/output"
-          if [ -d "$ROOT/static" ]; then
-            echo "✅ Build successful"
-            ls -la "$ROOT/static" | head -20
-          else
-            echo "❌ Build failed - no output found"
-            exit 1
-          fi
+          pnpm --filter web preview > /tmp/pages-dev.log 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -fsS -o /dev/null http://127.0.0.1:3100/ && break
+            sleep 1
+          done
+          node apps/web/scripts/smoke-web.mjs http://127.0.0.1:3100 || { cat /tmp/pages-dev.log; exit 1; }
 
-      # ─────────────────────────────────────────────────────────────
-      # DEPLOY
-      # ─────────────────────────────────────────────────────────────
+      - name: Record the live production deployment (rollback target)
+        id: previous
+        if: github.event_name != 'pull_request' && matrix.target == 'production'
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: |
+          id=$(curl -fsS -H "Authorization: Bearer $CF_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/pages/projects/$PAGES_PROJECT" \
+            | jq -r '.result.canonical_deployment.id // empty') || id=""
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          echo "Current production deployment: ${id:-unknown}"
+
       - name: Deploy to Cloudflare Pages
-        if: github.event_name != 'pull_request'
+        id: deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        working-directory: apps/web
         run: |
-          cd apps/web
-
-          if [ "${{ steps.env.outputs.DEPLOY_ENV }}" = "production" ]; then
-            echo "🚀 Deploying to PRODUCTION"
-            npx wrangler pages deploy .vercel/output/static \
-              --project-name=${{ env.PAGES_PROJECT }} \
-              --commit-dirty=true
+          if [ "$TARGET" = "production" ]; then
+            pnpm exec wrangler pages deploy out --project-name="$PAGES_PROJECT" --branch=main --commit-dirty=true
           else
-            echo "🔧 Deploying to PREVIEW"
-            npx wrangler pages deploy .vercel/output/static \
-              --project-name=${{ env.PAGES_PROJECT }} \
-              --branch=${{ steps.env.outputs.BRANCH }} \
-              --commit-dirty=true
+            pnpm exec wrangler pages deploy out --project-name="$PAGES_PROJECT" --branch=develop --commit-dirty=true
           fi
+
+      - name: Smoke the live site
+        run: |
+          sleep 15
+          node apps/web/scripts/smoke-web.mjs "$SITE_URL"
+
+      # Pages has a rollback API for production only; a failed stage deploy just marks the run red.
+      - name: Roll production back to the previous deployment
+        if: >-
+          failure() && matrix.target == 'production' && steps.deploy.outcome == 'success' &&
+          steps.previous.outputs.id != ''
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          PREVIOUS_ID: ${{ steps.previous.outputs.id }}
+        run: |
+          curl -fsS -X POST -H "Authorization: Bearer $CF_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/pages/projects/$PAGES_PROJECT/deployments/$PREVIOUS_ID/rollback" \
+            | jq '{success, id: .result.id}'
+          echo "::error::Live smoke failed; production rolled back to $PREVIOUS_ID"

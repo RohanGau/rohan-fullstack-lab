@@ -5,8 +5,8 @@
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "env": ["ANALYZE", "NEXT_DISABLE_IMAGE_OPTIMIZATION", "SENTRY_DSN", "SENTRY_ENVIRONMENT"],
-      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "!.next/dev/**"]
+      "env": ["ANALYZE"],
+      "outputs": ["dist/**", "out/**", ".next/**", "!.next/cache/**", "!.next/dev/**"]
     },
     "typecheck": { "dependsOn": ["^build"] },
     "lint": { "dependsOn": ["^build"] },
