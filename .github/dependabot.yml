@@ -1,72 +1,48 @@
+# Dependabot reads this file from the default branch (main); changes take effect after a release.
+# Every PR targets develop, so updates are tested on stage before the develop -> main release.
 version: 2
 updates:
-  # Enable version updates for npm (pnpm uses npm registry)
+  # One pnpm lockfile for the whole workspace: one entry, so a bump used by several apps is one PR.
   - package-ecosystem: 'npm'
-    directory: '/'
+    directories:
+      - '/'
+      - '/apps/*'
+      - '/packages/*'
+    target-branch: 'develop'
     schedule:
       interval: 'weekly'
       day: 'monday'
       time: '09:00'
-    open-pull-requests-limit: 10
-    reviewers:
-      - 'rohankumar'
-    labels:
-      - 'dependencies'
-      - 'automated'
-    commit-message:
-      prefix: 'chore'
-      include: 'scope'
-    # Group updates by type
+    # Matches pnpm's minimumReleaseAge: skip versions published in the last few days.
+    cooldown:
+      default-days: 3
+    # Minor and patch updates arrive as one PR; each major update gets its own PR to review.
+    open-pull-requests-limit: 5
     groups:
-      development-dependencies:
-        dependency-type: 'development'
+      npm-minor-and-patch:
         update-types:
           - 'minor'
           - 'patch'
-      production-dependencies:
-        dependency-type: 'production'
-        update-types:
-          - 'patch'
-
-  # API workspace
-  - package-ecosystem: 'npm'
-    directory: '/apps/api'
-    schedule:
-      interval: 'weekly'
-      day: 'monday'
-    open-pull-requests-limit: 5
     labels:
       - 'dependencies'
-      - 'api'
+    commit-message:
+      prefix: 'chore'
+      include: 'scope'
 
-  # Web workspace
-  - package-ecosystem: 'npm'
-    directory: '/apps/web'
-    schedule:
-      interval: 'weekly'
-      day: 'monday'
-    open-pull-requests-limit: 5
-    labels:
-      - 'dependencies'
-      - 'web'
-
-  # Worker workspace
-  - package-ecosystem: 'npm'
-    directory: '/apps/worker-email'
-    schedule:
-      interval: 'weekly'
-      day: 'monday'
-    open-pull-requests-limit: 5
-    labels:
-      - 'dependencies'
-      - 'worker'
-
-  # GitHub Actions
   - package-ecosystem: 'github-actions'
     directory: '/'
+    target-branch: 'develop'
     schedule:
       interval: 'weekly'
       day: 'monday'
+    cooldown:
+      default-days: 3
+    groups:
+      github-actions:
+        patterns:
+          - '*'
     labels:
       - 'dependencies'
       - 'github-actions'
+    commit-message:
+      prefix: 'ci'
