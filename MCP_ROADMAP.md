@@ -418,7 +418,7 @@ Each PR should include:
 
 ### Stage Deployment
 
-1. deploy API stage (`pnpm api:deploy:stage`)
+1. deploy API stage (merge to `develop`: `api.yml` deploys it; by hand: `pnpm api:deploy:stage`)
 2. deploy web stage (`pnpm web:stage`)
 3. set stage MCP token and flags (`MCP_API_BEARER_TOKEN`, `MCP_ALLOW_BLOG_PUBLISH=false`)
 4. run smoke tests for read tools and draft writes
