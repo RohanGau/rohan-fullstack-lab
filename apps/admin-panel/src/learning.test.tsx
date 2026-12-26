@@ -1,7 +1,7 @@
 import { PERMISSIONS, joinMarkdownSections, splitMarkdownSections } from '@fullstack-lab/constants';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { fakeAuthApi } from './test/fakeAuthApi';
 import { fakeContentApi } from './test/fakeContentApi';
 import { installFakeGoogle } from './test/fakeGoogle';
@@ -40,6 +40,11 @@ const lastBody = (calls: { body?: unknown }[]) => calls.at(-1)?.body;
 /** A paragraph whose whole text is `text` (labels are split across elements). */
 const line = (text: string) =>
   screen.findByText((_, element) => element?.tagName === 'P' && element.textContent === text);
+
+// Load the lazy screen first, so a slow cold import does not use up the first test's wait.
+beforeAll(async () => {
+  await import('./resources/LearningScreen');
+}, 60_000);
 
 describe('Learning section access', () => {
   it('shows Learning to Operators with learning:read, read-only without the write permissions', async () => {
