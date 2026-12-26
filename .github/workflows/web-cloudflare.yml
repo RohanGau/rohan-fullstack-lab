@@ -294,10 +294,12 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
       # The unique deployment URL always serves this upload: it proves the deployment itself works.
+      # Cloudflare serves every *.pages.dev deployment URL with noindex, so production's "must be
+      # indexable" check runs only on the local build and the live domain.
       - name: Smoke the new deployment
         env:
           SMOKE_EXPECT_BUILD_ID: ${{ steps.build.outputs.build-id }}
-          SMOKE_EXPECT_NOINDEX: ${{ matrix.target == 'stage' && '1' || '0' }}
+          SMOKE_EXPECT_NOINDEX: ${{ matrix.target == 'stage' && '1' || '' }}
           DEPLOYMENT_URL: ${{ steps.deploy.outputs.url }}
         run: |
           if [ -z "$DEPLOYMENT_URL" ]; then echo "::error::wrangler printed no deployment URL"; exit 1; fi

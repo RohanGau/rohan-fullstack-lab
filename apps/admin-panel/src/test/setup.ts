@@ -10,8 +10,9 @@ import { removeFakeGoogle } from './fakeGoogle';
 
 expect.extend(matchers);
 
-// Lazy-loaded DataGrid routes can take >1s to cold-transform under parallel workers / CI VMs.
-configure({ asyncUtilTimeout: 3000 });
+// The first DataGrid screen of a file imports and renders cold, which took 3.4s on a CI VM. A
+// passing wait returns at once, so the margin only delays failures (testTimeout is 15s).
+configure({ asyncUtilTimeout: 10_000 });
 installMatchMedia();
 
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
