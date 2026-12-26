@@ -9,6 +9,7 @@ import {
   validateBlogUpdate,
   validateBlogCreate,
 } from '../controllers/blogController';
+import { identifyOperator } from '../middleware/identifyOperator';
 import { requirePermission } from '../middleware/requirePermission';
 
 const router = Express.Router();
@@ -19,6 +20,9 @@ const router = Express.Router();
  *   get:
  *     summary: List blog posts (filter/sort/paginate)
  *     description: >
+ *       Anonymous callers and Operators without a blog permission only ever get published
+ *       posts, whatever `filter.status` says.
+ *
  *       Supports react-admin style query params:
  *
  *       - **filter**: JSON string, e.g. `{"q":"text","slug":"my-slug","status":"published","isFeatured":true,"tags":["nodejs"]}`
@@ -62,13 +66,14 @@ const router = Express.Router();
  *               items:
  *                 $ref: '#/components/schemas/Blog'
  */
-router.get('/', getAllBlogs);
+router.get('/', identifyOperator, getAllBlogs);
 
 /**
  * @openapi
  * /api/blogs/{id}:
  *   get:
  *     summary: Get blog post by ID
+ *     description: A draft or archived post answers 404 unless the caller is an Operator with a blog permission.
  *     tags: [Blogs]
  *     parameters:
  *       - in: path
@@ -86,7 +91,7 @@ router.get('/', getAllBlogs);
  *       404:
  *         description: Blog not found
  */
-router.get('/:id', getBlogById);
+router.get('/:id', identifyOperator, getBlogById);
 
 /**
  * @openapi

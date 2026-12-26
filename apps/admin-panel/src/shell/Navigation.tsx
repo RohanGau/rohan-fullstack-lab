@@ -6,6 +6,7 @@ import DashboardOutlined from '@mui/icons-material/DashboardOutlined';
 import EventAvailableOutlined from '@mui/icons-material/EventAvailableOutlined';
 import GroupOutlined from '@mui/icons-material/GroupOutlined';
 import MailOutline from '@mui/icons-material/MailOutline';
+import SchoolOutlined from '@mui/icons-material/SchoolOutlined';
 import SecurityOutlined from '@mui/icons-material/SecurityOutlined';
 import WorkOutline from '@mui/icons-material/WorkOutline';
 import { List, ListItem, ListItemButton, ListItemIcon, ListItemText } from '@mui/material';
@@ -19,6 +20,7 @@ const SECTION_ICONS: Record<string, ReactNode> = {
   [SECTIONS.blogs.path]: <ArticleOutlined fontSize="small" aria-hidden="true" />,
   [SECTIONS.projects.path]: <WorkOutline fontSize="small" aria-hidden="true" />,
   [SECTIONS.profiles.path]: <BadgeOutlined fontSize="small" aria-hidden="true" />,
+  [SECTIONS.learning.path]: <SchoolOutlined fontSize="small" aria-hidden="true" />,
   [SECTIONS.assets.path]: <CloudUploadOutlined fontSize="small" aria-hidden="true" />,
   [SECTIONS.contacts.path]: <MailOutline fontSize="small" aria-hidden="true" />,
   [SECTIONS.slots.path]: <EventAvailableOutlined fontSize="small" aria-hidden="true" />,

@@ -13,3 +13,4 @@ export * from './json';
 export * from './access';
 export * from './media';
 export * from './health';
+export * from './learning';

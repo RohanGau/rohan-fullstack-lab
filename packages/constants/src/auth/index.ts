@@ -38,6 +38,11 @@ export const PERMISSIONS = Object.freeze({
   ROLE_MANAGE: 'role:manage',
   AGENT_USE: 'agent:use',
   DIAGNOSTICS_RUN: 'diagnostics:run',
+  LEARNING_READ: 'learning:read',
+  LEARNING_CREATE: 'learning:create',
+  LEARNING_UPDATE: 'learning:update',
+  LEARNING_DELETE: 'learning:delete',
+  LEARNING_RELEASE: 'learning:release',
 } as const);
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -81,6 +86,11 @@ export const SEEDED_ROLE_PERMISSIONS: Readonly<Record<string, readonly Permissio
       PERMISSIONS.PROFILE_DELETE,
       PERMISSIONS.UPLOAD_CREATE,
       PERMISSIONS.UPLOAD_DELETE,
+      PERMISSIONS.LEARNING_READ,
+      PERMISSIONS.LEARNING_CREATE,
+      PERMISSIONS.LEARNING_UPDATE,
+      PERMISSIONS.LEARNING_DELETE,
+      PERMISSIONS.LEARNING_RELEASE,
     ],
     [SEEDED_ROLES.INBOX_MANAGER]: [
       PERMISSIONS.CONTACT_READ,
@@ -91,3 +101,27 @@ export const SEEDED_ROLE_PERMISSIONS: Readonly<Record<string, readonly Permissio
     ],
     [SEEDED_ROLES.VIEWER]: [PERMISSIONS.CONTACT_READ, PERMISSIONS.SLOT_READ],
   });
+
+/**
+ * Permissions added to the catalogue after Roles already existed in a database. Boot never
+ * rewrites a Role's Permissions, so a data migration grants each batch once to the Roles
+ * listed here (see apps/api/src/services/dataMigrations.ts). Never edit an applied entry;
+ * add a new one.
+ */
+export const PERMISSION_GRANT_MIGRATIONS: readonly {
+  id: string;
+  roles: readonly string[];
+  permissions: readonly Permission[];
+}[] = Object.freeze([
+  {
+    id: '2026-12-25-learning-permissions',
+    roles: [SEEDED_ROLES.ADMIN, SEEDED_ROLES.CONTENT_MANAGER],
+    permissions: [
+      PERMISSIONS.LEARNING_READ,
+      PERMISSIONS.LEARNING_CREATE,
+      PERMISSIONS.LEARNING_UPDATE,
+      PERMISSIONS.LEARNING_DELETE,
+      PERMISSIONS.LEARNING_RELEASE,
+    ],
+  },
+]);

@@ -1,6 +1,7 @@
 /**
  * Route-table guardrail: every mutating route (POST, PUT, PATCH, DELETE) in src/routes/*.ts must
- * carry a guard (requirePermission, requireAuth or requireCaptcha) or be listed below with a reason.
+ * carry a guard (requirePermission, requireAuth, requireCaptcha or requireGithubOidc) or be listed
+ * below with a reason.
  * New route files are picked up automatically. No database needed: it only reads the router stacks.
  */
 import { readdirSync } from 'node:fs';
@@ -16,7 +17,10 @@ type Mutation = { key: string; guards: string[] };
 const ROUTES_DIR = join(__dirname, '../src/routes');
 const MUTATING = new Set(['post', 'put', 'patch', 'delete']);
 const isGuard = (name = '') =>
-  name === 'requireAuth' || name === 'requireCaptcha' || name.startsWith('requirePermission(');
+  name === 'requireAuth' ||
+  name === 'requireCaptcha' ||
+  name === 'requireGithubOidc' ||
+  name.startsWith('requirePermission(');
 
 // Public on purpose. Key: `<routes file> <METHOD> <path>`.
 const PUBLIC_MUTATIONS: Record<string, string> = {

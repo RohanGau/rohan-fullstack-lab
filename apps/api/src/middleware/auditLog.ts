@@ -82,7 +82,18 @@ export function auditLogMiddleware(req: Request, res: Response, next: NextFuncti
   const startedAt = Date.now();
 
   res.on('finish', () => {
-    if (!req.user) return;
+    // CI signs in with a GitHub OIDC token (learning code report) instead of a user session.
+    const actor = req.user
+      ? {
+          id: req.user.id,
+          role: req.user.role,
+          email: req.user.email,
+          username: req.user.username,
+        }
+      : req.ci
+        ? { id: `github-actions:${req.ci.repository}`, username: req.ci.ref }
+        : null;
+    if (!actor) return;
     if (res.statusCode < 200 || res.statusCode >= 500) return;
 
     const { resource, resourceId } = resolveResource(pathname);
@@ -104,12 +115,7 @@ export function auditLogMiddleware(req: Request, res: Response, next: NextFuncti
       durationMs,
       ip: req.ip,
       userAgent,
-      actor: {
-        id: req.user.id,
-        role: req.user.role,
-        email: req.user.email,
-        username: req.user.username,
-      },
+      actor,
       changedFields: getChangedFields(req),
       queryKeys: getQueryKeys(req),
       idempotencyKey: req.header(HTTP_HEADERS.IDEMPOTENCY_KEY) || undefined,

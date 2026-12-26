@@ -1,4 +1,5 @@
 import { Response } from 'express';
+import { LIST_MAX_PAGE_SIZE } from '@fullstack-lab/constants';
 
 export type SortDir = 'ASC' | 'DESC';
 
@@ -37,8 +38,10 @@ export function parseListParams(query: Record<string, unknown>) {
     ? ([legacySortField, legacySortOrder] as [string, SortDir])
     : parseJSON<[string, SortDir]>(query.sort, ['createdAt', 'DESC']);
 
-  const limit = Math.max(0, range[1] - range[0] + 1);
-  const skip = Math.max(0, range[0]);
+  const skip = Math.max(0, Number(range[0]) || 0);
+  const requested = (Number(range[1]) || 0) - skip + 1;
+  // Never let one request read a whole collection; Mongo reads `limit(0)` as "no limit".
+  const limit = Math.min(Math.max(1, requested), LIST_MAX_PAGE_SIZE);
 
   return { filter, range, sort, limit, skip };
 }
