@@ -102,6 +102,7 @@ export function ResourceList<Row extends { id: string } & GridValidRowModel>({
   headerActions,
   customActions,
   onEdit,
+  onRowClick,
   editDisabledReason,
   deleteDisabledReason,
 }: {
@@ -111,6 +112,8 @@ export function ResourceList<Row extends { id: string } & GridValidRowModel>({
   headerActions?: ReactNode;
   customActions?: (row: Row) => ReactNode[];
   onEdit?: (row: Row) => void;
+  /** Opens a row with the mouse; pair it with `onEdit` so the keyboard can too. */
+  onRowClick?: (row: Row) => void;
   editDisabledReason?: (row: Row) => string | undefined;
   deleteDisabledReason?: (row: Row) => string | undefined;
 }) {
@@ -325,6 +328,7 @@ export function ResourceList<Row extends { id: string } & GridValidRowModel>({
           }}
           sortModel={sortModel}
           onSortModelChange={changeSort}
+          onRowClick={onRowClick ? ({ row }) => onRowClick(row) : undefined}
           slots={{ noRowsOverlay: NoRows }}
           slotProps={{
             noRowsOverlay: {

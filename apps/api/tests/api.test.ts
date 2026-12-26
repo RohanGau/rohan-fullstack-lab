@@ -38,20 +38,20 @@ describe('Root endpoint', () => {
 });
 
 describe('Blog endpoints', () => {
-  it('GET /blogs returns the seeded posts with a total count header', async () => {
+  it('GET /blogs returns the published posts with a total count header', async () => {
     const res = await request(app).get(`${API}/blogs`);
     expect(res.status).toBe(200);
-    expect(res.body).toHaveLength(3);
-    expect(res.headers['x-total-count']).toBe('3');
+    expect(res.body).toHaveLength(2);
+    expect(res.headers['x-total-count']).toBe('2');
   });
 
   it('GET /blogs honours the range pagination parameter', async () => {
     const res = await request(app)
       .get(`${API}/blogs`)
-      .query({ range: JSON.stringify([0, 1]) });
+      .query({ range: JSON.stringify([0, 0]) });
     expect(res.status).toBe(200);
-    expect(res.body).toHaveLength(2);
-    expect(res.headers['x-total-count']).toBe('3');
+    expect(res.body).toHaveLength(1);
+    expect(res.headers['x-total-count']).toBe('2');
   });
 
   it('GET /blogs filters by status', async () => {

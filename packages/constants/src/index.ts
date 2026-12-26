@@ -3,6 +3,7 @@ export * from './email';
 export * from './queue';
 export * from './api';
 export * from './blog';
+export * from './learning';
 export * from './auth';
 export * from './http';
 export * from './audit';

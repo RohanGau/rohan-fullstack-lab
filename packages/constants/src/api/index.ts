@@ -20,4 +20,8 @@ export const API_PATHS = Object.freeze({
   SLOTS: `${API_VERSIONS.CURRENT_PREFIX}/slots`,
   OPERATORS: `${API_VERSIONS.CURRENT_PREFIX}/operators`,
   ROLES: `${API_VERSIONS.CURRENT_PREFIX}/roles`,
+  LEARNING: `${API_VERSIONS.CURRENT_PREFIX}/learning`,
 } as const);
+
+/** Largest page a list endpoint returns, whatever `range` asks for. */
+export const LIST_MAX_PAGE_SIZE = 100;

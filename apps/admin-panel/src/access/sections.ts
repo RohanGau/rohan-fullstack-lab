@@ -30,6 +30,12 @@ export const SECTIONS = {
     group: 'Content',
     anyOf: [P.PROFILE_CREATE, P.PROFILE_UPDATE, P.PROFILE_DELETE],
   },
+  learning: {
+    path: '/learning',
+    label: 'Learning',
+    group: 'Content',
+    anyOf: [P.LEARNING_READ],
+  },
   assets: {
     path: '/assets',
     label: 'Assets',

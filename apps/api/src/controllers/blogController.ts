@@ -1,3 +1,6 @@
+import type { Request } from 'express';
+import { BLOG_STATUS, PERMISSIONS } from '@fullstack-lab/constants';
+import { operatorHoldsAny } from '../middleware/identifyOperator';
 import { validateSchema } from '../validation';
 import { blogSchema, blogUpdateSchema } from '../validation/blog';
 import Blog from '../models/Blog';
@@ -17,6 +20,15 @@ export const validateBlogUpdate = validateSchema(blogUpdateSchema);
 
 const NS = 'blogs';
 
+const BLOG_EDITOR_PERMISSIONS = [
+  PERMISSIONS.BLOG_CREATE,
+  PERMISSIONS.BLOG_UPDATE,
+  PERMISSIONS.BLOG_DELETE,
+];
+
+/** Drafts and archived posts are for Operators who can edit blogs; everyone else sees published. */
+const seesUnpublished = (req: Request) => operatorHoldsAny(req, BLOG_EDITOR_PERMISSIONS);
+
 export const getAllBlogs = makeListHandler({
   ns: NS,
   model: Blog,
@@ -24,11 +36,13 @@ export const getAllBlogs = makeListHandler({
   allowedSort: ['createdAt', 'updatedAt', 'publishedAt', 'title'],
   // SECURITY: Explicit allowlist for filterable fields to prevent NoSQL injection
   allowedFilterFields: ['slug', 'status', 'isFeatured', 'tags', 'author', 'q'],
+  scope: (req) => (seesUnpublished(req) ? {} : { status: BLOG_STATUS.PUBLISHED }),
 });
 
 export const getBlogById = makeGetByIdHandler({
   ns: NS,
   model: Blog,
+  visible: (req, doc) => doc.status === BLOG_STATUS.PUBLISHED || seesUnpublished(req),
 });
 
 export const createBlog = makeCreateHandler({

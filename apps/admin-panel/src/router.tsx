@@ -6,11 +6,13 @@ import {
   lazyRouteComponent,
 } from '@tanstack/react-router';
 import type { RouterHistory } from '@tanstack/react-router';
+import { PERMISSIONS } from '@fullstack-lab/constants';
 import { RequirePermission } from './access/permissions';
 import { SECTIONS, type Section } from './access/sections';
 import { SignInPage } from './auth/SignInPage';
 import { blogsListSearch } from './resources/blogs';
 import { contactsListSearch } from './resources/contacts';
+import { learningListSearch } from './resources/learning';
 import type { ListSearch } from './resources/listSearch';
 import { operatorsListSearch } from './resources/operators';
 import { profilesListSearch } from './resources/profiles';
@@ -42,7 +44,7 @@ const signInRoute = createRoute({
 
 /** Gates navigation by Permission before fetching the lazy screen chunk. */
 function protectedLazyRoute<P extends string, K extends string, M extends Record<K, ComponentType>>(
-  section: Section & { path: P },
+  section: Pick<Section, 'anyOf'> & { path: P },
   importer: () => Promise<M>,
   exportName: K,
   validateSearch?: (search: Record<string, unknown>) => ListSearch
@@ -81,6 +83,32 @@ const profilesRoute = protectedLazyRoute(
   'ProfilesScreen',
   profilesListSearch.validate
 );
+const learningRoute = protectedLazyRoute(
+  SECTIONS.learning,
+  () => import('./resources/LearningScreen'),
+  'LearningScreen',
+  learningListSearch.validate
+);
+const learningNewRoute = protectedLazyRoute(
+  { path: '/learning/new', anyOf: [PERMISSIONS.LEARNING_CREATE] },
+  () => import('./resources/LearningItemEditor'),
+  'LearningNewScreen'
+);
+const learningItemRoute = protectedLazyRoute(
+  { path: '/learning/$id', anyOf: SECTIONS.learning.anyOf },
+  () => import('./resources/LearningItemEditor'),
+  'LearningEditScreen'
+);
+const learningOrderRoute = protectedLazyRoute(
+  { path: '/learning/tracks/$track/order', anyOf: [PERMISSIONS.LEARNING_UPDATE] },
+  () => import('./resources/LearningOrderScreen'),
+  'LearningOrderScreen'
+);
+const learningReleasesRoute = protectedLazyRoute(
+  { path: '/learning/tracks/$track/releases', anyOf: SECTIONS.learning.anyOf },
+  () => import('./resources/LearningReleasesScreen'),
+  'LearningReleasesScreen'
+);
 const assetsRoute = protectedLazyRoute(
   SECTIONS.assets,
   () => import('./resources/AssetsScreen'),
@@ -118,6 +146,11 @@ const routeTree = rootRoute.addChildren([
   blogsRoute,
   projectsRoute,
   profilesRoute,
+  learningRoute,
+  learningNewRoute,
+  learningItemRoute,
+  learningOrderRoute,
+  learningReleasesRoute,
   assetsRoute,
   contactsRoute,
   slotsRoute,
