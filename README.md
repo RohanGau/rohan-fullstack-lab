@@ -167,13 +167,13 @@ The repo is set up to be worked on with coding agents. Skills live in [`.claude/
 
 `develop` deploys to **stage**, `main` deploys to **production**. Open pull requests into `develop`.
 
-| App                 | How it ships                                                                                                                                                                                    |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/web`          | `.github/workflows/web-cloudflare.yml`: checks on PRs; static build + Pages deploy on push to `develop` / `main`, on API content changes and daily. Local: `pnpm web:local`                     |
-| `apps/admin-panel`  | `.github/workflows/admin-panel.yml`: format, lint, typecheck, tests, build, bundle-size budget, Pages preview on PRs; deploy on push. Manual: `pnpm admin-panel:stage`, `pnpm admin-panel:prod` |
-| `apps/api`          | Fly.io via `pnpm api:deploy:stage` (`rohan-backend-api-stage`) and `pnpm api:deploy:prod` (`rohan-backend-api`)                                                                                 |
-| `apps/worker-email` | `pnpm worker:email:deploy` (secrets via `wrangler secret put`)                                                                                                                                  |
-| `apps/edge-router`  | `pnpm edge-router:deploy:stage`, `pnpm edge-router:deploy:prod`                                                                                                                                 |
+| App                 | How it ships                                                                                                                                                                                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `apps/web`          | `.github/workflows/web-cloudflare.yml`: checks on PRs; static build + Pages deploy on push to `develop` / `main`, on API content changes and daily. Local: `pnpm web:local`                                                                                        |
+| `apps/admin-panel`  | `.github/workflows/admin-panel.yml`: format, lint, typecheck, tests, build, bundle-size budget, Pages preview on PRs; deploy on push. Manual: `pnpm admin-panel:stage`, `pnpm admin-panel:prod`                                                                    |
+| `apps/api`          | `.github/workflows/api.yml`: lint, typecheck, tests and Docker build on PRs; on push to `develop` / `main` deploys to Fly.io (`rohan-backend-api-stage` / `rohan-backend-api`) and checks `/health/ready`. Manual: `pnpm api:deploy:stage`, `pnpm api:deploy:prod` |
+| `apps/worker-email` | `pnpm worker:email:deploy` (secrets via `wrangler secret put`)                                                                                                                                                                                                     |
+| `apps/edge-router`  | `pnpm edge-router:deploy:stage`, `pnpm edge-router:deploy:prod`                                                                                                                                                                                                    |
 
 Also: `security-audit.yml` blocks PRs that add a critical advisory to a production dependency (`node scripts/audit-gate.mjs`) and posts a full weekly report. `repo-checks.yml` runs `pnpm check` on every PR.
 

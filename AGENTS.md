@@ -84,7 +84,7 @@ Single test: `pnpm --filter node-backend exec vitest run tests/auth.session.test
 
 1. **No static admin tokens.** `ADMIN_TOKEN` and `ENABLE_LEGACY_ADMIN_TOKEN` are removed from code ([ADR-0001](docs/adr/0001-operators-google-only-no-static-admin-token.md)). Operators sign in with Google; the API accepts only signed JWTs. Never reintroduce a shared-secret bypass, a token exchange, or a fallback signing secret.
 2. Never read, print, commit or paste `.env` values or secrets. Placeholders only in `.env.example`; see [docs/SECRETS.md](docs/SECRETS.md).
-3. Never deploy (`*:deploy:*`, `fly deploy`, `wrangler deploy`) or push to `main` unless the user asks in this session.
+3. Never deploy (`*:deploy:*`, `fly deploy`, `wrangler deploy`) or push to `main` unless the user asks in this session. Pushing or merging to `develop` or `main` deploys web, admin-panel and the API from CI.
 4. Never skip, delete or loosen a failing test, lint rule or budget to make a gate green. Fix the cause or ask.
 5. Never weaken branch protection, `ci-gate.yml`, `repo-checks.yml` (env-secret scan) or workflow `permissions:`.
 6. Every bug fix gets a regression test; every guarded API action maps to exactly one permission (Operator, Role, Permission; say "Operator", not "admin user").

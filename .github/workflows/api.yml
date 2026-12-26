@@ -1,8 +1,10 @@
 name: API and services CI
 
 # Quality gate for the API, MCP server, email worker and edge router, which had no CI before
-# (ADR-0004). No deploy here: the API ships to Fly.io with `pnpm api:deploy:stage|prod`, which builds
-# apps/api/Dockerfile; the docker job builds the same image so a broken image never reaches a deploy.
+# (ADR-0004). The deploy job ships the API to Fly.io once every job passes: a push to develop deploys
+# stage (rohan-backend-api-stage), a push to main deploys production (rohan-backend-api). Running the
+# workflow by hand on either branch redeploys that environment. The docker job builds the same
+# apps/api/Dockerfile first, so a broken image never reaches a deploy.
 # ci-gate.yml waits on these jobs for every pull request. Tasks run through Turborepo (turbo.json):
 # shared packages build first, and unchanged packages replay from the cached .turbo/cache.
 
@@ -37,9 +39,10 @@ on:
       - '.github/workflows/api.yml'
   workflow_dispatch:
 
+# Pull requests cancel stale runs; pushes queue, so a deploy is never cut off halfway.
 concurrency:
-  group: api-${{ github.ref }}
-  cancel-in-progress: true
+  group: api-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -150,3 +153,50 @@ jobs:
                 })
                 .catch((e) => { console.error(e); process.exit(1); });
             "
+
+  # Ships the API once lint, typecheck, tests, the services and the Docker image all pass. The
+  # flyctl flags match `pnpm api:deploy:stage|prod` in package.json, which stays for emergencies.
+  # Fly's rolling deploy waits for /health/ready (apps/api/fly.toml) and keeps the old machines if
+  # the new ones fail it. Data migrations (Permission grants) run when the new API boots.
+  deploy:
+    name: Deploy API to ${{ github.ref == 'refs/heads/main' && 'production' || 'stage' }} (Fly.io)
+    needs: [api, services, docker]
+    if: >-
+      github.event_name != 'pull_request' &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: ${{ github.ref == 'refs/heads/main' && 'production' || 'stage' }}
+      url: ${{ github.ref == 'refs/heads/main' && 'https://api.rohangautam.dev' || 'https://api-stage.rohangautam.dev' }}
+    concurrency:
+      group: api-deploy-${{ github.ref }}
+      cancel-in-progress: false
+    env:
+      FLY_CONFIG: ${{ github.ref == 'refs/heads/main' && 'apps/api/fly.toml' || 'apps/api/fly.stage.toml' }}
+      API_URL: ${{ github.ref == 'refs/heads/main' && 'https://api.rohangautam.dev' || 'https://api-stage.rohangautam.dev' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: superfly/flyctl-actions/setup-flyctl@fc53c09e1bc3be6f54706524e3b82c4f462f77be # 1.5
+        with:
+          version: 0.5.38
+
+      - name: Deploy to Fly.io
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          if [ -z "$FLY_API_TOKEN" ]; then echo "::error::FLY_API_TOKEN secret is not set"; exit 1; fi
+          flyctl deploy --config "$FLY_CONFIG" --dockerfile apps/api/Dockerfile --remote-only \
+            --image-label "${GITHUB_SHA::12}" --wait-timeout 10m
+
+      # Machines stop when idle, so the first request can take ~20 s while one starts.
+      - name: Check the live API is ready
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            if curl -fsS --max-time 45 "$API_URL/health/ready"; then echo; exit 0; fi
+            echo "::warning::$API_URL/health/ready not ready (attempt $attempt), retrying in 15 s"
+            sleep 15
+          done
+          echo "::error::$API_URL/health/ready did not answer after the deploy"
+          exit 1
