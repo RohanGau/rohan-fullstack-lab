@@ -7,7 +7,7 @@ What exists, its status and how it ships. `scripts/check-agents.local.mjs` check
 | App                 | Package        | Status | CI (blocking through `ci-gate`) | Deploy                                                     |
 | ------------------- | -------------- | ------ | ------------------------------- | ---------------------------------------------------------- |
 | `apps/web`          | `web`          | active | `web-cloudflare.yml`            | CI: `develop` → stage, `main` → production (Pages)         |
-| `apps/api`          | `node-backend` | active | `api.yml`                       | Manual: `pnpm api:deploy:stage` / `api:deploy:prod` (Fly)  |
+| `apps/api`          | `node-backend` | active | `api.yml`                       | CI: `develop` → stage, `main` → production (Fly)           |
 | `apps/admin-panel`  | `admin-panel`  | active | `admin-panel.yml`               | CI: `develop` → stage, `main` → production (Pages)         |
 | `apps/edge-router`  | `edge-router`  | active | `api.yml`                       | Manual: `pnpm --filter edge-router deploy:stage` / `:prod` |
 | `apps/worker-email` | `worker-email` | active | `api.yml`                       | Manual: `pnpm worker:email:deploy`                         |
