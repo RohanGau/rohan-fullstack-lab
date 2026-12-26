@@ -12,7 +12,8 @@
     "format": "prettier --write 'src/**/*.{ts,js,json,md}'",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "learning:import": "ts-node src/script/learning-import.ts"
   },
   "keywords": [],
   "author": "",

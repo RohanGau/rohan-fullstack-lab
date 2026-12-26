@@ -21,6 +21,8 @@ const SECTION_DESCRIPTIONS: Record<string, string> = {
   [SECTIONS.blogs.path]: 'Write, edit, publish, and feature blog articles.',
   [SECTIONS.projects.path]: 'Manage portfolio projects, tech stack, and links.',
   [SECTIONS.profiles.path]: 'Maintain portfolio profiles, skills, and architecture focus.',
+  [SECTIONS.learning.path]:
+    'Edit JS, DSA and architecture notes, order them, and publish releases.',
   [SECTIONS.assets.path]: 'Upload images/PDFs to Cloudflare R2 and remove objects.',
   [SECTIONS.contacts.path]: 'Review and manage incoming contact submissions.',
   [SECTIONS.slots.path]: 'Inspect, reschedule, cancel, or remove consultation slots.',

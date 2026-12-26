@@ -41,10 +41,11 @@ describe('isOneOf', () => {
 
 describe('permission catalogue', () => {
   it('lists exactly the permissions the access model defines', () => {
-    expect(PERMISSION_VALUES).toHaveLength(23);
+    expect(PERMISSION_VALUES).toHaveLength(28);
     expect(PERMISSION_VALUES).toContain('blog:create');
     expect(PERMISSION_VALUES).toContain('operator:assign-role');
     expect(PERMISSION_VALUES).toContain('diagnostics:run');
+    expect(PERMISSION_VALUES).toContain('learning:release');
   });
 
   it('isPermission recognises catalogue entries only', () => {

@@ -14,6 +14,7 @@ import profileRoutes from './routes/profileRoutes';
 import projectRoutes from './routes/projectRoutes';
 import uploadRoutes from './routes/uploadRoutes';
 import slotRoutes from './routes/slotRoutes';
+import learningRoutes from './routes/learningRoutes';
 import healthRoutes from './routes/healthRoutes';
 import operatorRoutes from './routes/operatorRoutes';
 import roleRoutes from './routes/roleRoutes';
@@ -170,6 +171,7 @@ function registerRoutes(app: express.Express, config: ApiRuntimeConfig): void {
   apiV1Router.use('/projects', projectRoutes);
   apiV1Router.use('/uploads', uploadRoutes);
   apiV1Router.use('/slots', slotRoutes);
+  apiV1Router.use('/learning', learningRoutes);
 
   app.use(API_VERSIONS.CURRENT_PREFIX, apiV1Router);
 

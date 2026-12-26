@@ -10,8 +10,10 @@ if (!base) {
   process.exit(2);
 }
 
-const ATTEMPTS = 3;
 const expectBuildId = process.env.SMOKE_EXPECT_BUILD_ID?.trim();
+// Right after a deploy, the edge can still 404 a brand-new page (e.g. a new blog post) for a few
+// seconds after `/` already serves the new build; a post-deploy smoke waits ~30 s per path, not ~6 s.
+const ATTEMPTS = expectBuildId ? 6 : 3;
 const failures = [];
 const flaky = [];
 

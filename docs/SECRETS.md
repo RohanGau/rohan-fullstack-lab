@@ -77,6 +77,7 @@ Rotate everything in the old `apps/api/.env`, stage and production, then store t
 | `TURNSTILE_SECRET_KEY`                               | Cloudflare dashboard: Turnstile, rotate the secret key                                                 |
 | `CLOUDFLARE_R2_ACCESS_KEY_ID` / `_SECRET_ACCESS_KEY` | Cloudflare: R2 API tokens, create a new token scoped to the bucket, delete the old one                 |
 | `CLOUDFLARE_QUEUE_TOKEN`                             | Cloudflare: API tokens, create a Queues-scoped token, delete the old one                               |
+| `GITHUB_DISPATCH_TOKEN`                              | GitHub: fine-grained token, Actions read/write on the three site repos only; revoke the old one        |
 
 Order: create the new value, update the host, deploy and check `/health`, then revoke the old value.
 

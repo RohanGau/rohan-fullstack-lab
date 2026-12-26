@@ -17,6 +17,7 @@ Answers to questions already asked. Agents: check here before asking; add a line
 - Agents commit or push only when asked. Conventional commit messages.
 - Deploys (Fly.io, Cloudflare) only when the user asks in the session.
 - Do not skip or delete failing tests to make gates green.
+- 2026-12-25: learning content (titles, order, progress, notes, curriculum) is edited in the admin panel and published as releases; solution code, tests and visualizers stay in git. A publish may take one CI run to go live; sites never call the API from the browser.
 
 ## Security
 

@@ -43,6 +43,23 @@ export default defineConfig(({ mode, command }) => {
                 minSize: 0,
                 includeDependenciesRecursively: true,
               },
+              // size-limit gzips each lazy file on its own, so many small shared
+              // chunks cost more than a few merged ones. Every list screen already
+              // loads the DataGrid, so lazy vendor code shares one chunk.
+              {
+                name: 'learning',
+                test: /src[\\/](resources[\\/]Learning|resources[\\/]learningApi|lib[\\/]markdown)/,
+                includeDependenciesRecursively: false,
+              },
+              {
+                name: 'screens',
+                test: /src[\\/]/,
+                includeDependenciesRecursively: false,
+              },
+              {
+                name: 'vendor',
+                test: /node_modules[\\/]/,
+              },
             ],
           },
         },

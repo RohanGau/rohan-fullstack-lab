@@ -16,6 +16,7 @@ export function makeListHandler<T>(opts: ListOptions<T>) {
     allowedSort = ['createdAt', 'updatedAt', 'year', 'title'],
     allowedFilterFields = [], // SECURITY: Default to empty (no filtering unless explicit)
     ttlSeconds = cache.DEFAULT_TTL,
+    scope,
   } = opts;
 
   return async function list(req: Request, res: Response) {
@@ -25,12 +26,22 @@ export function makeListHandler<T>(opts: ListOptions<T>) {
       const sortOrder = sort[1] === 'DESC' ? -1 : 1;
 
       // SECURITY: Sanitize filter to prevent NoSQL injection
-      const sanitizedFilter = sanitizeMongoFilter(filter, allowedFilterFields);
-      const mongoFilter = buildQuery(sanitizedFilter);
+      const requested = sanitizeMongoFilter(filter, allowedFilterFields);
+      const forced = scope?.(req) ?? {};
+      // The caller's scope narrows their filter; asking outside it matches nothing.
+      const outsideScope = Object.entries(forced).some(
+        ([k, v]) => requested[k] !== undefined && requested[k] !== v
+      );
+      if (outsideScope) {
+        setListHeaders(res, skip, 0, 0);
+        return res.status(200).json([]);
+      }
+      const effectiveFilter = { ...requested, ...forced };
+      const mongoFilter = buildQuery(effectiveFilter);
 
-      // cache key
+      // Keyed on the effective filter, so a scoped caller never gets an unscoped page.
       const version = await cache.getVersionNS(ns);
-      const key = cache.keyForListNS(ns, version, { filter, range, sort });
+      const key = cache.keyForListNS(ns, version, { filter: effectiveFilter, range, sort });
 
       // try cache
       const cached = await cache.get<{ data: any[]; total: number }>(key);
@@ -62,7 +73,13 @@ export function makeListHandler<T>(opts: ListOptions<T>) {
 }
 
 export function makeGetByIdHandler<T>(opts: ByIdOptions<T>) {
-  const { ns, model, transform = defaultTransform, ttlSeconds = cache.DEFAULT_TTL } = opts;
+  const {
+    ns,
+    model,
+    transform = defaultTransform,
+    ttlSeconds = cache.DEFAULT_TTL,
+    visible = () => true,
+  } = opts;
 
   return async function getById(req: Request, res: Response) {
     const { id } = req.params;
@@ -74,13 +91,17 @@ export function makeGetByIdHandler<T>(opts: ByIdOptions<T>) {
       const key = cache.keyForIdNS(ns, version, id);
 
       const cached = await cache.get<any>(key);
-      if (cached) return res.status(200).json(cached);
+      if (cached) {
+        if (!visible(req, cached)) return res.status(404).json({ error: 'NOT_FOUND' });
+        return res.status(200).json(cached);
+      }
 
       const found = await model.findById(id);
       if (!found) return res.status(404).json({ error: 'NOT_FOUND' });
 
       const obj = transform(found.toJSON());
       await cache.set(key, obj, ttlSeconds);
+      if (!visible(req, obj)) return res.status(404).json({ error: 'NOT_FOUND' });
       res.status(200).json(obj);
     } catch (err) {
       logger.error({ err }, '❌ getById handler failed');

@@ -20,6 +20,11 @@ export const ROLE_ACCESS = {
       P.PROFILE_DELETE,
       P.UPLOAD_CREATE,
       P.UPLOAD_DELETE,
+      P.LEARNING_READ,
+      P.LEARNING_CREATE,
+      P.LEARNING_UPDATE,
+      P.LEARNING_DELETE,
+      P.LEARNING_RELEASE,
     ] as string[],
   },
   inbox_manager: {
@@ -42,6 +47,7 @@ const EVERYWHERE = [
   'Assets',
   'Blogs',
   'Contacts',
+  'Learning',
   'Operators',
   'Overview',
   'Profiles',
@@ -54,7 +60,7 @@ const EVERYWHERE = [
 export const EXPECTED_NAVIGATION: Record<SeededRole, string[]> = {
   super_admin: EVERYWHERE,
   admin: EVERYWHERE,
-  content_manager: ['Account', 'Assets', 'Blogs', 'Overview', 'Profiles', 'Projects'],
+  content_manager: ['Account', 'Assets', 'Blogs', 'Learning', 'Overview', 'Profiles', 'Projects'],
   inbox_manager: ['Account', 'Contacts', 'Overview', 'Slots'],
   viewer: ['Account', 'Contacts', 'Overview', 'Slots'],
 };
