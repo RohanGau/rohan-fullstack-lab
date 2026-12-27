@@ -39,3 +39,6 @@ jobs:
 
       - name: Workflow and app guardrails
         run: node scripts/check-guardrails.mjs
+
+      - name: Script tests (vault helpers)
+        run: node --test scripts/*.test.mjs

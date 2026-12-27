@@ -13,7 +13,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "learning:import": "ts-node src/script/learning-import.ts"
+    "learning:import": "turbo run build --filter=node-backend^... --output-logs=errors-only && ts-node src/script/learning-import.ts"
   },
   "keywords": [],
   "author": "",

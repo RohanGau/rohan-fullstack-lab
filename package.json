@@ -20,6 +20,9 @@
     "api:dev": "pnpm build:packages && pnpm --filter node-backend dev",
     "api:deploy:stage": "fly deploy --config ./apps/api/fly.stage.toml --dockerfile ./apps/api/Dockerfile --remote-only",
     "api:deploy:prod": "fly deploy --config ./apps/api/fly.toml --dockerfile ./apps/api/Dockerfile --remote-only",
+    "------------ LEARNING IMPORT ------------": "",
+    "learning:import:stage": "node scripts/with-api-env.mjs stage -- pnpm --filter node-backend learning:import",
+    "learning:import:prod": "node scripts/with-api-env.mjs prod -- pnpm --filter node-backend learning:import",
     "------------ WEB DEV ------------": "",
     "web:dev": "pnpm --filter web dev",
     "web:local": "pnpm web:build:stage && pnpm --filter web preview",
@@ -66,6 +69,7 @@
     "format": "pnpm -r format",
     "test": "turbo run test",
     "test:api": "turbo run test --filter=node-backend",
+    "test:scripts": "node --test scripts/*.test.mjs",
     "prepare": "husky"
   },
   "lint-staged": {
