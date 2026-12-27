@@ -22,8 +22,16 @@ KEY_RE = re.compile(r"^\s*(?:export\s+)?([A-Za-z_]\w*)=")
 
 
 def bw_get_item(note_name: str) -> dict:
+    # `bw get item <name>` searches loosely and can return another note; resolve the exact name.
+    found = subprocess.run(
+        [os.path.join(os.path.dirname(os.path.abspath(__file__)), "bw-item-id.sh"), note_name],
+        capture_output=True,
+        text=True,
+    )
+    if found.returncode != 0:
+        sys.exit(found.stderr.strip())
     res = subprocess.run(
-        ["bw", "get", "item", note_name],
+        ["bw", "get", "item", found.stdout.strip()],
         capture_output=True,
         text=True,
     )

@@ -1,6 +1,6 @@
 # Handoff
 
-_Last updated: 2026-12-26, API deploys from CI (`api.yml` deploy job) on `ci/api-pipeline-deploy`._
+_Last updated: 2026-12-27, vault lookups by exact name and `pnpm learning:import:stage|prod` on `fix/learning-import-builds-deps`._
 
 ## Now
 
@@ -27,7 +27,7 @@ _Last updated: 2026-12-26, API deploys from CI (`api.yml` deploy job) on `ci/api
 
 ## Waiting on the user
 
-- Learning switch-over, in order: review and merge the four Learning branches (the three site branches together: until all three are in `~/work`, local `pnpm check` fails on the new sibling ADR links); merge to `develop` then `main` (CI deploys the API to stage, then production); set `GITHUB_DISPATCH_TOKEN` (fine-grained, Actions read and write on the three site repos) on both APIs, with `LEARNING_REBUILD_REF=develop` on stage, and, if not the default, `LEARNING_OIDC_AUDIENCE`; run `learning:import --check` then `--apply` against stage, then production; per site repo, set `LEARNING_API_URL` in the stage and production GitHub Environments so pushes report test status; run CI by hand (Actions, CI, Run workflow) or push to send a first report; review the imported items in the admin panel; publish release 1; then set `LEARNING_USE_RELEASE` to `true` and run CI by hand. Do it stage first, then production.
+- Learning switch-over, in order: review and merge the four Learning branches (the three site branches together: until all three are in `~/work`, local `pnpm check` fails on the new sibling ADR links); merge to `develop` then `main` (CI deploys the API to stage, then production); set `GITHUB_DISPATCH_TOKEN` (fine-grained, Actions read and write on the three site repos) on both APIs, with `LEARNING_REBUILD_REF=develop` on stage, and, if not the default, `LEARNING_OIDC_AUDIENCE`; run `pnpm learning:import:stage --check` then `--apply`, then `pnpm learning:import:prod --apply` (both read `MONGODB_URI` from the vault by exact note name, check the Mongo user matches the environment, and production asks for a typed confirmation; [SECRETS.md](../SECRETS.md)); per site repo, set `LEARNING_API_URL` in the stage and production GitHub Environments so pushes report test status; run CI by hand (Actions, CI, Run workflow) or push to send a first report; review the imported items in the admin panel; publish release 1; then set `LEARNING_USE_RELEASE` to `true` and run CI by hand. Do it stage first, then production.
 - `/api/v1/todos` POST, PUT and DELETE have no auth in production and no frontend uses them (listed in `KNOWN_UNGUARDED` in `routes.guards.test.ts`). Decide: guard with a permission or delete the routes.
 - Delete `ADMIN_TOKEN` and `ENABLE_LEGACY_ADMIN_TOKEN` from Fly.io secrets, GitHub secrets and Bitwarden; `DOCKER_USERNAME` / `DOCKER_PASSWORD` were used only by the deleted `docker-build.yml`.
 - `admin.rohangautam.dev` and `admin-stage.rohangautam.dev` have no DNS records but are still allowed origins in `apps/api/src/utils/constant.ts` ([ADR-0002](../adr/0002-multi-repo-verticals-composed-at-the-edge.md)).

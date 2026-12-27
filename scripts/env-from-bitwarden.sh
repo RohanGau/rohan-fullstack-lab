@@ -20,7 +20,8 @@ if [ -e "$out" ] && [ "$force" -ne 1 ]; then echo "refusing: $out exists (use --
 
 tmp="$(umask 077; mktemp "${out}.XXXXXX")"
 trap 'rm -f "$tmp"' EXIT
-bw get notes "$note" > "$tmp"
+id="$("$(dirname "$0")/bw-item-id.sh" "$note")"  # exact name; `bw get` alone matches loosely
+bw get notes "$id" > "$tmp"
 grep -qE '^[[:space:]]*[A-Za-z_][A-Za-z0-9_]*=' "$tmp" || { echo "note \"$note\" has no NAME=value lines" >&2; exit 1; }
 chmod 600 "$tmp"
 mv "$tmp" "$out"; trap - EXIT

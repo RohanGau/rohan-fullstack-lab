@@ -51,18 +51,31 @@ It writes `apps/api/.env` with mode 600, refuses to overwrite without `--force`,
 - For local dev: run `scripts/env-from-bitwarden.sh` (above), or paste the stage values into `apps/api/.env` (mode 600).
 - To see what a host currently has (names only): `fly secrets list -a rohan-backend-api-stage`.
 
+Look notes up by **exact name**. `bw get notes "<name>"` searches loosely: `"rohan-api / prod"` also matched `"rohan-api / stage"`, and a production import once ran against stage. `scripts/bw-item-id.sh "<name>"` prints the id of the one item with exactly that name and fails, listing the candidates, when there are none or several. `env-from-bitwarden.sh`, `bw-set-secret.py` and `with-api-env.mjs` use it. Keep exactly one note per name; a note without a `MONGODB_URI=` line is fixed with `python3 scripts/bw-set-secret.py "rohan-api / prod" --set MONGODB_URI` (hidden prompt).
+
+## Run a command against stage or production data
+
+`scripts/with-api-env.mjs` loads `MONGODB_URI` from `rohan-api / <env>` into one command only (no file, nothing in the shell). It prints the target with the password masked, refuses a Mongo user that does not belong to the environment (stage users contain `stage`, production users must not), and asks you to type `prod` before production.
+
+```bash
+export BW_SESSION="$(bw unlock --raw)"
+pnpm learning:import:stage --apply     # Learning import into stage
+pnpm learning:import:prod --apply      # then production (confirms first)
+node scripts/with-api-env.mjs stage -- <any command that reads MONGODB_URI>
+```
+
 ## Push values to a host
 
 Write the note to a temporary file with mode 600, dry-run first, then apply, then delete the file.
 
 ```bash
-(umask 077; bw get notes "rohan-api / stage" > /tmp/api.stage.env)
+(umask 077; bw get notes "$(scripts/bw-item-id.sh 'rohan-api / stage')" > /tmp/api.stage.env)
 scripts/sync-secrets.sh --target fly --env stage --file /tmp/api.stage.env           # names only
 scripts/sync-secrets.sh --target fly --env stage --file /tmp/api.stage.env --apply
 shred -u /tmp/api.stage.env 2>/dev/null || rm -P /tmp/api.stage.env              # macOS: rm -P
 ```
 
-`--target cloudflare --worker <name>` and `--target github` work the same way. The scripts were syntax-checked, and `sync-secrets.sh` was only dry-run; `env-from-bitwarden.sh` was tested with a stand-in `bw`, not a real vault. Try `--apply` on stage first, and check `bw get notes`, `wrangler secret bulk` and `gh secret set` against current docs.
+`--target cloudflare --worker <name>` and `--target github` work the same way. The scripts were syntax-checked, and `sync-secrets.sh` was only dry-run; `env-from-bitwarden.sh`, `bw-item-id.sh` and `with-api-env.mjs` are tested with a stand-in `bw` (`pnpm test:scripts`, also in `repo-checks.yml`), not a real vault. Try `--apply` on stage first, and check `bw get notes`, `wrangler secret bulk` and `gh secret set` against current docs.
 
 ## Rotation checklist (the old values were public in git history until 2026-12-20)
 
