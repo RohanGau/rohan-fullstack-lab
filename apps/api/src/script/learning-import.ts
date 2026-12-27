@@ -1,6 +1,8 @@
 /**
  * Imports learning content from the three site repos into MongoDB (ADR-0005, step 3).
  *
+ *   pnpm learning:import:stage --apply   # from the repo root: MONGODB_URI from the vault (docs/SECRETS.md)
+ *   pnpm learning:import:prod --apply    # same for production, after a typed confirmation
  *   pnpm --filter node-backend learning:import                 # dry run, all tracks
  *   pnpm --filter node-backend learning:import -- --apply      # write, then verify
  *   pnpm --filter node-backend learning:import -- --track dsa --from ~/work
